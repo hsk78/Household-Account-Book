@@ -2305,7 +2305,658 @@ body {
   color: #ffffff;
 }
 
+/* ========================================================
+   PAGE 4: 🏦 통장최소금액 (파킹통장 관리 & 고정비·카드값 산출)
+   ======================================================== */
+.parking-main-grid {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.parking-box-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 18px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.parking-right-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.parking-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.parking-card-header h3 {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.parking-card-header p {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+  margin: 3px 0 0 0;
+}
+
+.parking-add-subacc-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 엑셀 스타일 정밀 테이블 (캡처 1 & 캡처 2 재현) */
+.parking-excel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  border: 0.7px solid #cbd5e1;
+}
+
+.parking-excel-table th,
+.parking-excel-table td {
+  border: 0.7px solid #cbd5e1;
+  padding: 7px 9px;
+  vertical-align: middle;
+}
+
+.parking-excel-table thead th {
+  background: #e2e8f0;
+  color: #0f172a;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.parking-excel-table tbody td {
+  background: #ffffff;
+  color: #1e293b;
+}
+
+.parking-excel-table tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.parking-excel-table tfoot td,
+.parking-excel-table tfoot th {
+  background: #e2e8f0;
+  font-weight: 800;
+  color: #0f172a;
+  border-top: 0.7px solid #cbd5e1;
+}
+
+.parking-excel-table tfoot tr.bank-reconcile-row td {
+  background: #eff6ff;
+  border-top: 0.7px solid #93c5fd;
+  color: #1e3a8a;
+}
+
+/* 예적금 이체 분홍색 강조 셀 (24일 등) */
+.highlight-pink-th {
+  background: #fbcfe8 !important;
+  color: #9d174d !important;
+}
+
+/* 통장최소금액(11일) 빨간색 강조 열 */
+.min-bal-red-td {
+  color: #dc2626 !important;
+  font-weight: 800 !important;
+  background: #fff5f5 !important;
+}
+
+/* 엑셀 셀 내부 인라인 입력칸 */
+.excel-cell-input {
+  width: 100%;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: inherit;
+  padding: 0 6px;
+  text-align: right;
+  box-sizing: border-box;
+  transition: all 0.12s;
+}
+
+.excel-cell-input:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.excel-cell-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.excel-cell-input.text-left {
+  text-align: left;
+}
+
+.excel-cell-input.text-center {
+  text-align: center;
+}
+
+.fixed-day-header-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.btn-star-pink {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0 2px;
+  color: #94a3b8;
+  line-height: 1;
+}
+
+.btn-star-pink.active {
+  color: #db2777;
+}
+
+.btn-del-mini-col {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.btn-del-mini-col:hover {
+  color: #dc2626;
+}
+
+/* 파킹통장 잔액 비중 바 */
+.parking-balance-guide {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.pk-share-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+  margin: 8px 0;
+}
+
+/* 파킹통장 원장 빠른 추가 폼 바 */
+.parking-quick-entry-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px 18px;
+  background: #f8fafd;
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.pk-entry-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pk-entry-field label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-sub);
+  margin: 0;
+}
+
+.pk-entry-field .form-control {
+  height: 36px;
+  font-size: 0.84rem;
+  padding: 0 10px;
+}
+
+.pk-entry-desc {
+  flex: 1;
+  min-width: 180px;
+}
+
+/* 파킹 구분 뱃지 및 원장 테이블 맞춤 */
+#parkingLedgerTable td:nth-child(1),
+#parkingLedgerTable td:nth-child(2),
+#parkingLedgerTable td:nth-child(3),
+#parkingLedgerTable td:nth-child(4),
+#parkingLedgerTable td:nth-child(5),
+#parkingLedgerTable td:nth-child(7) {
+  text-align: center;
+}
+
+#parkingLedgerTable .row-desc-input {
+  width: 100%;
+  min-width: 220px;
+}
+
+#parkingLedgerTable .row-account-select {
+  width: 124px;
+}
+
+#parkingLedgerTable .row-note-input {
+  width: 110px;
+}
+
+/* 파킹통장 계정별 요약표 (#parkingSummaryTable) 칸 정밀 조정 */
+#parkingSummaryTable {
+  table-layout: fixed;
+  width: 100%;
+}
+
+#parkingSummaryTable th:nth-child(1),
+#parkingSummaryTable td:nth-child(1) {
+  width: 13%;
+  white-space: nowrap;
+}
+
+#parkingSummaryTable th:nth-child(2),
+#parkingSummaryTable td:nth-child(2) {
+  width: 15.5%;
+  white-space: nowrap;
+}
+
+#parkingSummaryTable th:nth-child(3),
+#parkingSummaryTable td:nth-child(3) {
+  width: 16.5%;
+  white-space: nowrap;
+}
+
+#parkingSummaryTable th:nth-child(4),
+#parkingSummaryTable td:nth-child(4) {
+  width: 16.5%;
+  white-space: nowrap;
+}
+
+#parkingSummaryTable th:nth-child(5),
+#parkingSummaryTable td:nth-child(5) {
+  width: 16%;
+  white-space: nowrap;
+}
+
+#parkingSummaryTable th:nth-child(6),
+#parkingSummaryTable td:nth-child(6) {
+  width: 22.5%;
+  min-width: 120px;
+}
+
+/* 우측 파란 박스(정기 이체금액 및 카드사용내역) 셀 크기 및 비율 조정 */
+.fixed-transfer-excel-table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+.fixed-transfer-excel-table th,
+.fixed-transfer-excel-table td {
+  padding: 5px 2px;
+}
+
+.fixed-transfer-excel-table .excel-cell-input {
+  height: 25px;
+  font-size: 0.76rem;
+  padding: 0 2px;
+}
+
+/* 카드사용내역 및 월별 통장최소금액 스크롤 영역 (좌측 메뉴와 전체 높이 100% 일치) */
+.card-min-scroll-wrap {
+  flex: 1;
+  min-height: 240px;
+  max-height: 278px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 0.7px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.card-min-scroll-wrap table {
+  table-layout: fixed;
+  width: 100%;
+  border: none;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.78rem;
+}
+
+.card-min-excel-table th,
+.card-min-excel-table td {
+  padding: 5px 5px;
+  border-right: 0.7px solid #cbd5e1;
+  border-bottom: 0.7px solid #cbd5e1;
+}
+
+.card-min-excel-table th:last-child,
+.card-min-excel-table td:last-child {
+  border-right: none;
+}
+
+.card-min-excel-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #e2e8f0;
+  border-bottom: 0.7px solid #cbd5e1;
+}
+
+.card-min-excel-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  background: #e2e8f0;
+  border-top: 0.7px solid #cbd5e1;
+  border-bottom: none;
+}
+
+.card-min-excel-table .excel-cell-input {
+  height: 25px;
+  font-size: 0.79rem;
+  padding: 0 4px;
+}
+
+/* 카드사 열은 조금 줄이고, '계' 열은 넉넉하고 크게 강조 */
+.card-min-excel-table .card-comp-col-th {
+  width: 78px;
+}
+
+.card-min-excel-table .card-sum-col-th {
+  width: 112px;
+  font-size: 0.85rem;
+  background: #dbeafe !important;
+  color: #1e3a8a !important;
+}
+
+.card-min-excel-table .card-sum-td {
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  padding-right: 8px !important;
+}
+
+/* 파킹통장 정밀 셀 스타일 (구분 열 테두리 완벽 일치: td는 table-cell 유지) */
+.parking-excel-table .num-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-right: 8px;
+}
+
+.parking-excel-table .num-bold {
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.parking-excel-table .pk-acc-name-cell {
+  font-weight: 800;
+  color: #0f172a;
+  background: #f8fafc !important;
+  white-space: nowrap;
+  word-break: keep-all;
+  vertical-align: middle;
+}
+
+.parking-excel-table .pk-acc-name-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.parking-excel-table .pk-acc-name-cell span {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.pk-subacc-del-btn,
+.card-comp-del-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.ft-del-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 1px;
+  line-height: 1;
+}
+
+.pk-subacc-del-btn:hover,
+.card-comp-del-btn:hover,
+.ft-del-btn:hover {
+  color: #dc2626;
+}
+
+.pk-subacc-note-input {
+  text-align: left !important;
+  color: #334155;
+  font-weight: 600;
+  overflow: hidden !important;
+  resize: none !important;
+  height: auto;
+  min-height: 26px;
+  line-height: 1.35;
+  padding: 3px 6px !important;
+  white-space: pre-wrap;
+  word-break: break-all;
+  display: block;
+}
+
+.pk-actual-bal-input {
+  font-weight: 800 !important;
+  color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border: 1px solid #93c5fd !important;
+}
+
+.pk-diff-plus {
+  color: #059669;
+  font-weight: 800;
+}
+
+.pk-diff-minus {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+.ft-header-cell-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0px;
+  width: 100%;
+}
+
+.ft-day-label-input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: inherit;
+  text-align: center;
+  border-radius: 3px;
+  padding: 1px 0;
+}
+
+.ft-day-label-input:hover,
+.ft-day-label-input:focus {
+  border-color: #94a3b8;
+  background: rgba(255, 255, 255, 0.7);
+  outline: none;
+}
+
+.ft-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0px;
+  flex-shrink: 0;
+}
+
+.ft-star-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.66rem;
+  color: #94a3b8;
+  padding: 0 1px;
+  line-height: 1;
+}
+
+.ft-star-btn.active {
+  color: #db2777;
+}
+
+.highlight-pink-td {
+  background: #fdf2f8 !important;
+}
+
+.card-comp-th-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.card-month-label-cell {
+  text-align: center;
+  font-weight: 800;
+  color: #1e293b;
+  background: #f8fafc !important;
+  cursor: pointer;
+  user-select: none;
+}
+
+.card-month-label-cell:hover {
+  background: #e0f2fe !important;
+  color: #0369a1;
+}
+
+.pk-active-month-row td {
+  background: #f0f9ff !important;
+}
+
+.pk-active-month-row td.card-month-label-cell {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.pk-active-month-row td.min-bal-red-td {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+}
+
+.pk-guide-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.pk-guide-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.pk-guide-status {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.pk-guide-status.ok {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.pk-guide-status.short {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.pk-bal-bar-track {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+  margin-bottom: 8px;
+}
+
+.pk-bal-seg {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.pk-bal-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-sub);
+}
+
+.pk-bal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pk-bal-legend-item i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
 @media (max-width: 1200px) {
+  .parking-main-grid {
+    grid-template-columns: 1fr;
+  }
   .dashboard-top-row {
     flex-direction: column;
     align-items: flex-start;

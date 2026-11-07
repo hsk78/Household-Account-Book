@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>가계부 지출현황 관리 프로그램</title>
+  <title>어디갔지? (스마트 가계부)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-icon">₩</div>
-        <span>스마트 가계부 (지출 및 할부 관리)</span>
+        <span>어디갔지?</span>
       </div>
 
       <nav class="nav-tabs" aria-label="페이지 전환">
@@ -32,6 +32,9 @@
         <button type="button" class="nav-tab" data-target="page3">
           💡 3. 아껴야 산다
         </button>
+        <button type="button" class="nav-tab" data-target="page4">
+          🏦 4. 통장최소금액
+        </button>
       </nav>
 
       <div class="top-actions">
@@ -41,9 +44,13 @@
         <button type="button" class="btn-outline" id="btnExportExcel">
           📥 엑셀 다운로드
         </button>
-        <button type="button" class="btn-outline" id="btnResetDefaultData" title="초기 엑셀 데이터로 복원">
-          🔄 초기 데이터 복원
+        <button type="button" class="btn-outline" id="btnBackupData" title="프로그램 삭제 또는 윈도우 재설치 전 모든 자료를 백업 파일로 저장합니다">
+          💾 데이터 백업
         </button>
+        <button type="button" class="btn-outline" id="btnRestoreData" title="백업해 둔 파일을 불러와 모든 자료를 그대로 복원합니다">
+          📂 데이터 복원
+        </button>
+        <input type="file" id="backupFileInput" accept=".json,application/json" style="display: none;" />
       </div>
     </div>
   </header>
@@ -614,6 +621,282 @@
         </div>
       </div>
     </section>
+
+    <!-- ==========================================
+         PAGE 4: 통장최소금액 (파킹통장 관리 내역 & 고정비·카드값 기반 월별 통장최소금액)
+         ========================================== -->
+    <section id="page4" class="page-section">
+      <!-- 상단 틀고정 영역 (헤더 + 서명 + 핵심 KPI 4개) -->
+      <div class="page1-frozen-pane" id="page4FrozenPane">
+        <div class="dashboard-header">
+          <div class="dashboard-top-row">
+            <div class="dashboard-title-group">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h1>🏦 파킹통장 자금 관리 및 월별 통장최소금액 산출 현황</h1>
+                <span class="badge badge-safe" id="pkHeaderStatusBadge">실시간 자동 대사</span>
+              </div>
+              <p>파킹통장 계정별 입·출금 잔액을 관리하고, 매월 고정비(예적금 이체)와 결제일 카드값을 합산하여 월별 통장최소금액을 자동 산출합니다.</p>
+            </div>
+            <div class="header-contact-badge">
+              <div class="contact-line">
+                <span class="script-text">If you have any question. Send to mail(</span><a href="mailto:hsk78@outlook.kr?subject=%5B%EA%B0%80%EA%B3%84%EB%B6%80%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8%20%EB%AC%B8%EC%9D%98%5D" class="contact-email-link" title="Outlook으로 문의 메일 보내기">hsk78@outlook.kr</a><span class="script-text">)</span>
+              </div>
+              <div class="copyright-line">
+                <span class="script-text">All right reserved by <span class="rgb-h">H</span><span class="rgb-s">S</span><span class="rgb-k">K</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="selector-bar" style="justify-content: space-between; width: 100%;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:0.84rem; font-weight:800; color:var(--text-main);">📌 기준 월 선택 (KPI 진단용):</span>
+              <div class="month-selector" id="pkMonthSelector">
+                <!-- JS에서 1월~12월 버튼 렌더링 -->
+              </div>
+            </div>
+            <button type="button" class="btn-outline btn-ledger-download" id="btnExportParkingExcel" title="파킹통장 및 통장최소금액 전체 시트 엑셀 다운로드">
+              📥 파킹통장·최소금액 엑셀 다운로드
+            </button>
+          </div>
+        </div>
+
+        <!-- 상단 핵심 요약 KPI 3개 -->
+        <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>파킹통장 장부 잔액 합계</span>
+              <span class="badge badge-neutral" id="pkKpiSubAccCountBadge">6개 파킹계정</span>
+            </div>
+            <div class="kpi-value" id="pkKpiBookBal">0원</div>
+            <div class="kpi-sub" id="pkKpiBookSub">생활비 0원 · 비상금 0원</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>매월 나가는 고정비 합계</span>
+              <span class="badge badge-neutral">정기 이체금액</span>
+            </div>
+            <div class="kpi-value" id="pkKpiFixedSum">0원</div>
+            <div class="kpi-sub" id="pkKpiFixedSub">10일 · 15일 · 24일 등 정기 자동이체 합산</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span id="pkKpiMinTitle">10월 통장최소금액 (11일)</span>
+              <span class="badge badge-safe" id="pkKpiMinBadge">잔액 여유</span>
+            </div>
+            <div class="kpi-value" id="pkKpiMinVal" style="color: var(--red);">0원</div>
+            <div class="kpi-sub" id="pkKpiMinSub">당월 카드값 0원 + 매월 고정비 0원</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================
+           [중단 핵심 영역] 좌측: 캡처1 파킹통장 관리 요약표 / 우측: 캡처2 고정비 & 카드값 & 통장최소금액표
+           ======================================================== -->
+      <div class="parking-main-grid">
+        <!-- [좌측 박스: 캡처 1 완벽 재현] 파킹통장 계정별 요약표 + 통장금액 대사 -->
+        <div class="parking-box-card">
+          <div class="parking-card-header">
+            <div>
+              <h3>💰 1. 파킹통장 계정별 관리 내역 (기초·입금·출금·잔액)</h3>
+              <p>하단 파킹통장 입출금 원장과 100% 실시간 연동되며, 비고 및 실제 통장금액을 직접 수정할 수 있습니다.</p>
+            </div>
+            <div class="parking-add-subacc-wrap">
+              <input type="text" id="newParkingSubAccInput" class="form-control" placeholder="새 파킹계정명 (예: CMA)" style="height:32px; width:150px; font-size:0.8rem;" />
+              <button type="button" class="btn-outline" id="btnAddParkingSubAcc" style="height:32px; padding:0 10px; font-size:0.78rem;">+ 계정 추가</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="parking-excel-table" id="parkingSummaryTable">
+              <thead>
+                <tr>
+                  <th style="width: 13%;">구분</th>
+                  <th style="width: 15.5%;">기초</th>
+                  <th style="width: 16.5%;">입금</th>
+                  <th style="width: 16.5%;">출금</th>
+                  <th style="width: 16%;">잔액</th>
+                  <th style="width: 22.5%;">비고</th>
+                </tr>
+              </thead>
+              <tbody id="parkingSummaryTbody">
+                <!-- JS 렌더링 -->
+              </tbody>
+              <tfoot id="parkingSummaryTfoot">
+                <!-- 합계 및 통장금액/차액 행 렌더링 -->
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- 파킹통장 잔액 구성 미니 바 -->
+          <div class="parking-balance-guide" id="parkingBalanceGuide">
+            <!-- JS에서 생활비 vs 비상금 등 잔액 비중 및 최소금액 대비 상태 표시 -->
+          </div>
+        </div>
+
+        <!-- [우측 박스: 캡처 2 완벽 재현] 매월 고정비(정기 이체금액) + 카드사별 결제금액 & 통장최소금액(11일) -->
+        <div class="parking-box-card parking-right-card">
+          <!-- 상단: 정기 이체금액 (고정비) 테이블 -->
+          <div class="parking-card-header" style="margin-bottom: 8px;">
+            <div>
+              <h3>📅 2-1. 매월 나가는 고정비 (정기 이체금액)</h3>
+              <p>이체일(날짜/항목)과 금액을 클릭해 수정하세요. 분홍색 별표(★) 클릭 시 강조 표시됩니다.</p>
+            </div>
+            <button type="button" class="btn-outline" id="btnAddFixedTransfer" style="height:32px; padding:0 10px; font-size:0.78rem;">
+              + 이체일 칸 추가
+            </button>
+          </div>
+
+          <div class="table-scroll" style="margin-bottom: 14px; overflow-x: hidden;">
+            <table class="parking-excel-table fixed-transfer-excel-table" id="fixedTransferTable">
+              <thead id="fixedTransferThead">
+                <!-- JS 렌더링: 정기 이체금액 / 10일, 11일, 15일, 20일, 24일, 기타 / 합계 -->
+              </thead>
+              <tbody id="fixedTransferTbody">
+                <!-- JS 렌더링: 금액 행 -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 하단: * 카드사용내역 & 월별 통장최소금액(11일) 테이블 -->
+          <div class="parking-card-header" style="margin-bottom: 8px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h3>💳 2-2. 카드사용내역 및 월별 통장최소금액 산출표</h3>
+              <span class="badge badge-danger" style="font-size:0.74rem;">통장최소금액 = 당월 카드값 합계 + 매월 고정비 합계</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label for="inputTargetDueDay" style="font-size:0.78rem; font-weight:800; color:var(--text-main); margin:0;">결제 기준일:</label>
+              <input type="number" id="inputTargetDueDay" min="1" max="31" value="11" class="period-day-input" style="width:48px; height:28px; font-size:0.82rem;" title="통장최소금액 기준 날짜(일)" />
+              <span style="font-size:0.78rem; font-weight:700;">일</span>
+              <input type="text" id="newCardCompanyInput" class="form-control" placeholder="카드사 추가" style="width:95px; height:28px; font-size:0.76rem; padding:0 6px; margin-left:4px;" />
+              <button type="button" class="btn-outline" id="btnAddCardCompany" style="height:28px; padding:0 8px; font-size:0.75rem;">+ 추가</button>
+            </div>
+          </div>
+
+          <div class="table-scroll card-min-scroll-wrap" id="cardMinBalScrollWrap">
+            <table class="parking-excel-table card-min-excel-table" id="cardMinBalanceTable">
+              <thead id="cardMinBalThead">
+                <!-- JS 렌더링: 월 | 현대 | 기업은행 | 신한 | 시티 | 삼성 | 계 | 통장최소금액(11일) -->
+              </thead>
+              <tbody id="cardMinBalTbody">
+                <!-- JS 렌더링: 1월 ~ 12월 인라인 편집 행 -->
+              </tbody>
+              <tfoot id="cardMinBalTfoot">
+                <!-- JS 렌더링: 연간 합계(계) -->
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================
+           [하단 영역] 파킹통장 입출금 상세 원장 (기초/입금/출금 134건 조회·추가·수정·삭제)
+           ======================================================== -->
+      <div class="section-bar" style="margin-top: 22px;">
+        <h2>📒 3. 파킹통장 입·출금 상세 원장 (<span id="parkingLedgerCount" style="color:var(--primary);">0건</span>)</h2>
+        <span style="font-size:0.8rem; color:var(--text-sub); font-weight:600;">
+          💡 원장의 내역을 추가·수정·삭제하면 상단 [파킹통장 계정별 관리 내역] 표의 기초·입금·출금·잔액이 실시간 자동 계산됩니다.
+        </span>
+      </div>
+
+      <div class="ledger-card" style="margin-top: 8px;">
+        <!-- 파킹통장 단건 빠른 추가 바 -->
+        <form id="parkingEntryForm" class="parking-quick-entry-bar">
+          <div class="pk-entry-field">
+            <label for="pkEntryDate">날짜</label>
+            <input type="date" id="pkEntryDate" class="form-control" required />
+          </div>
+          <div class="pk-entry-field">
+            <label for="pkEntryType">구분</label>
+            <select id="pkEntryType" class="form-control">
+              <option value="입금">입금 (+)</option>
+              <option value="출금">출금 (-)</option>
+              <option value="기초">기초 (이월)</option>
+            </select>
+          </div>
+          <div class="pk-entry-field">
+            <label for="pkEntryAccount">파킹계정</label>
+            <select id="pkEntryAccount" class="form-control"></select>
+          </div>
+          <div class="pk-entry-field">
+            <label for="pkEntryAmount">금액 (원)</label>
+            <input type="text" id="pkEntryAmount" class="form-control" inputmode="numeric" placeholder="예: 250,000" required />
+          </div>
+          <div class="pk-entry-field pk-entry-desc">
+            <label for="pkEntryDesc">적요 (상세내역)</label>
+            <input type="text" id="pkEntryDesc" class="form-control" placeholder="예: 적금, 삼성카드결제, 중금채 가입 등" />
+          </div>
+          <div class="pk-entry-field">
+            <label for="pkEntryNote">비고</label>
+            <input type="text" id="pkEntryNote" class="form-control" placeholder="비고 메모" />
+          </div>
+          <div class="pk-entry-btn-wrap">
+            <button type="submit" class="btn-submit-entry" style="height: 38px; padding: 0 18px; font-size: 0.85rem; white-space: nowrap;">
+              + 파킹통장 내역 추가
+            </button>
+          </div>
+        </form>
+
+        <!-- 파킹통장 원장 검색 필터 바 -->
+        <div class="ledger-header" style="padding-top: 12px; border-top: 1px solid var(--border-light);">
+          <div class="ledger-filters-top">
+            <select id="pkFilterMonth" class="filter-select" title="월별 필터">
+              <option value="ALL">전체 월 (1~12월)</option>
+              <option value="1">1월</option>
+              <option value="2">2월</option>
+              <option value="3">3월</option>
+              <option value="4">4월</option>
+              <option value="5">5월</option>
+              <option value="6">6월</option>
+              <option value="7">7월</option>
+              <option value="8">8월</option>
+              <option value="9">9월</option>
+              <option value="10">10월</option>
+              <option value="11">11월</option>
+              <option value="12">12월</option>
+            </select>
+
+            <select id="pkFilterType" class="filter-select" title="입출금 구분 필터">
+              <option value="ALL">전체 구분 (기초·입금·출금)</option>
+              <option value="기초">기초</option>
+              <option value="입금">입금</option>
+              <option value="출금">출금</option>
+            </select>
+
+            <select id="pkFilterAccount" class="filter-select" title="파킹계정 필터">
+              <option value="ALL">전체 파킹계정</option>
+            </select>
+
+            <input type="search" id="pkFilterSearch" class="filter-search" placeholder="적요 또는 계정 검색..." style="max-width: 240px;" />
+
+            <div id="pkFilteredSummaryText" style="margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--text-sub);">
+              기초 0원 · 입금 0원 · 출금 0원
+            </div>
+          </div>
+        </div>
+
+        <!-- 파킹통장 원장 테이블 -->
+        <div class="ledger-table-wrap" style="max-height: 520px;">
+          <table class="ledger-table" id="parkingLedgerTable">
+            <thead>
+              <tr>
+                <th style="width: 48px; text-align:center;">No.</th>
+                <th style="width: 134px; text-align:center;">날짜</th>
+                <th style="width: 95px; text-align:center;">구분</th>
+                <th style="width: 136px; text-align:center;">계정</th>
+                <th style="width: 120px; text-align:center;">금액</th>
+                <th style="min-width: 260px; width: 35%; text-align:center;">적요</th>
+                <th style="width: 155px; text-align:center;">비고 / 삭제</th>
+              </tr>
+            </thead>
+            <tbody id="parkingLedgerTbody">
+              <!-- JS 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- 우측 고정 사이드메뉴 (상단 메뉴 퀵바 + 맨 아래 TOP 버튼) -->
@@ -631,6 +914,10 @@
       <span class="sb-icon">💡</span>
       <span class="sb-text">아껴야 산다</span>
     </button>
+    <button type="button" class="sidebar-btn" data-side-nav="page4" title="4. 통장최소금액 (파킹통장 및 월별 최소잔액)">
+      <span class="sb-icon">🏦</span>
+      <span class="sb-text">통장최소금액</span>
+    </button>
     <div class="sidebar-divider"></div>
     <button type="button" class="sidebar-btn" id="sideBtnOpenSettings" title="설정 열기">
       <span class="sb-icon">⚙️</span>
@@ -640,8 +927,12 @@
       <span class="sb-icon">📥</span>
       <span class="sb-text">엑셀 다운로드</span>
     </button>
-    <button type="button" class="sidebar-btn" id="sideBtnResetData" title="초기 데이터 복원">
-      <span class="sb-icon">🔄</span>
+    <button type="button" class="sidebar-btn" id="sideBtnBackupData" title="데이터 백업 파일 저장">
+      <span class="sb-icon">💾</span>
+      <span class="sb-text">데이터 백업</span>
+    </button>
+    <button type="button" class="sidebar-btn" id="sideBtnRestoreData" title="백업 파일로 데이터 복원">
+      <span class="sb-icon">📂</span>
       <span class="sb-text">데이터 복원</span>
     </button>
     <div class="sidebar-divider"></div>
