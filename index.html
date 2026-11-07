@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>가계부 지출현황 관리 프로그램</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js for 원형 도넛 그래프 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for Excel (.xlsx, .xlsm, .xls, .csv) Upload & Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <!-- 상단 네비게이션 바 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">₩</div>
+        <span>스마트 가계부 (지출 및 할부 관리)</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="페이지 전환">
+        <button type="button" class="nav-tab active" data-target="page2">
+          📝 1. 자료입력 및 원장조회
+        </button>
+        <button type="button" class="nav-tab" data-target="page1">
+          📊 2. 월별 지출현황
+        </button>
+        <button type="button" class="nav-tab" data-target="page3">
+          💡 3. 아껴야 산다
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="btn-outline" id="btnOpenLimitModal">
+          ⚙️ 설정
+        </button>
+        <button type="button" class="btn-outline" id="btnExportExcel">
+          📥 엑셀 다운로드
+        </button>
+        <button type="button" class="btn-outline" id="btnResetDefaultData" title="초기 엑셀 데이터로 복원">
+          🔄 초기 데이터 복원
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ==========================================
+         PAGE 1: 선택된 년/월의 지출금액 & 한도 소진율 (2. 월별 지출현황)
+         ========================================== -->
+    <section id="page1" class="page-section">
+      <!-- [틀고정 영역] 빨간색 선 기준 상단 고정 (년도/월 선택 + 핵심 KPI 4개) -->
+      <div class="page1-frozen-pane" id="page1FrozenPane">
+        <div class="dashboard-header">
+          <div class="dashboard-top-row">
+            <div class="dashboard-title-group">
+              <h1 id="dashboardMonthTitle">2026년 10월 계정별 지출 및 소진율 현황</h1>
+              <p>선택한 기간의 계정별 지출금액, 월별 입금할 카드 할부금, 엑셀 패턴 지출 비중 그래프를 한눈에 확인합니다.</p>
+            </div>
+            <div class="header-contact-badge">
+              <div class="contact-line">
+                <span class="script-text">If you have any question. Send to mail(</span><a href="mailto:hsk78@outlook.kr?subject=%5B%EA%B0%80%EA%B3%84%EB%B6%80%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8%20%EB%AC%B8%EC%9D%98%5D" class="contact-email-link" title="Outlook으로 문의 메일 보내기">hsk78@outlook.kr</a><span class="script-text">)</span>
+              </div>
+              <div class="copyright-line">
+                <span class="script-text">All right reserved by <span class="rgb-h">H</span><span class="rgb-s">S</span><span class="rgb-k">K</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 년도(드롭다운) + 1월~12월/연간전체 버튼 그룹 -->
+          <div class="selector-bar">
+            <div class="year-select-wrap">
+              <select id="yearSelect" class="year-select" title="조회 년도 선택"></select>
+            </div>
+            <div class="month-selector" id="monthSelector">
+              <!-- JS에서 1월~12월 + 연간전체 버튼 렌더링 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 상단 핵심 요약 KPI 4개 -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>선택 기간 총 예산 (한도)</span>
+              <span class="badge badge-neutral" id="kpiAccountCountBadge">18개 계정</span>
+            </div>
+            <div class="kpi-value" id="kpiTotalLimit">1,181,400원</div>
+            <div class="kpi-sub">우측 상단 [설정]에서 변경 가능</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>총 지출 금액 (합계)</span>
+              <span class="badge badge-neutral">현금 + 카드</span>
+            </div>
+            <div class="kpi-value" id="kpiTotalSpent">0원</div>
+            <div class="kpi-sub" id="kpiCashCardSub">현금 0원 · 카드 0원</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>전체 한도 소진율</span>
+              <span class="badge badge-safe" id="kpiRateBadge">예산 안정</span>
+            </div>
+            <div class="kpi-value" id="kpiOverallRate">0.0%</div>
+            <div class="kpi-sub">총 지출 ÷ 총 한도 비율</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>예산 과부족 (남은 금액)</span>
+              <span style="font-size:0.75rem; color:var(--text-muted);">*음수 초과지출</span>
+            </div>
+            <div class="kpi-value" id="kpiRemaining">0원</div>
+            <div class="kpi-sub" id="kpiRemainingSub">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================
+           [두번째 영역] 왼쪽: 월별 입금할 카드할부금 & 청구내역 / 오른쪽: MS엑셀 패턴 도넛그래프
+           ======================================================== -->
+      <div class="section-bar">
+        <h2 id="secondSectionTitle">
+          <span>💳 월별 입금할 카드 할부금 & 🍩 계정별 지출비중 (엑셀 패턴 무늬)</span>
+        </h2>
+        <div class="view-mode-tabs">
+          <button type="button" class="btn-view-mode active" id="btnViewSplit" data-mode="split">
+            📊 할부 & 지출비중
+          </button>
+          <button type="button" class="btn-view-mode" id="btnViewCards" data-mode="cards">
+            📑 18개 계정 카드
+          </button>
+        </div>
+      </div>
+
+      <!-- 2분할 뷰: 왼쪽 남은 카드 할부금액 + 오른쪽 엑셀 패턴 원형그래프 -->
+      <div class="analysis-split-grid" id="analysisSplitGrid">
+        <!-- [왼쪽] 남은 카드 할부금액 현황 박스 -->
+        <div class="installment-box">
+          <div class="box-title-wrap">
+            <div class="box-title">
+              <span>💳 남은 카드 할부금액 현황</span>
+            </div>
+            <span class="badge badge-purple" id="instTargetDateBadge">2026년 10월 기준</span>
+          </div>
+
+          <!-- 할부 핵심 요약 3개 (상단 유지) -->
+          <div class="inst-summary-bar">
+            <div class="inst-sum-item">
+              <div class="inst-sum-label">총 남은 할부 잔액</div>
+              <div class="inst-sum-val highlight" id="instTotalRemaining">0원</div>
+            </div>
+            <div class="inst-sum-item">
+              <div class="inst-sum-label">이번 달 청구 예정액</div>
+              <div class="inst-sum-val blue" id="instCurrentMonthBill">0원</div>
+            </div>
+            <div class="inst-sum-item">
+              <div class="inst-sum-label">진행 중인 할부</div>
+              <div class="inst-sum-val" id="instActiveCount">0건</div>
+            </div>
+          </div>
+
+          <!-- [빨간색 박스 영역] 기준월 이후 3개월 할부금 테이블 -->
+          <div class="inst-three-month-table-wrap" id="instThreeMonthTableWrap">
+            <!-- JS에서 월 / 할부금 3개월 테이블 렌더링 -->
+          </div>
+        </div>
+
+        <!-- [오른쪽] MS 엑셀 패턴 무늬 원형그래프 & 비중 레전드 -->
+        <div class="chart-box">
+          <div class="box-title-wrap">
+            <div class="box-title">
+              <span>🍩 계정별 지출금액 및 비중</span>
+            </div>
+            <span class="badge badge-neutral" id="chartAccountCountBadge">지출 계정 0개</span>
+          </div>
+
+          <div class="chart-content-row">
+            <!-- 엑셀 패턴 도넛 차트 캔버스 -->
+            <div class="chart-canvas-wrap">
+              <canvas id="expensePieChart"></canvas>
+              <div class="chart-center-text">
+                <div class="chart-center-label">당월 총 지출</div>
+                <div class="chart-center-amount" id="chartCenterTotal">0원</div>
+              </div>
+            </div>
+
+            <!-- 계정별 비중 순위 레전드 (미니 엑셀 패턴 칩 포함) -->
+            <div class="chart-legend-wrap" id="chartLegendContainer">
+              <!-- JS에서 엑셀 패턴 칩과 함께 내림차순 렌더링 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- [선택적 토글] 18개 계정별 소진율 카드 그리드 (원할 때 탭으로 전환 가능) -->
+      <div class="accounts-grid" id="accountsGrid" style="display: none;">
+        <!-- JS에서 18개 계정 카드 렌더링 -->
+      </div>
+
+      <!-- 하단: 계정별 상세 비교 요약표 (엑셀 '월 사용현황' 시트 대응) -->
+      <div class="section-bar">
+        <h2>📋 계정별 지출 및 전월 대비 상세 명세표</h2>
+      </div>
+      <div class="summary-table-card">
+        <div class="table-scroll">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>계정과목</th>
+                <th>월 한도</th>
+                <th>현금 지출</th>
+                <th>카드 지출</th>
+                <th>당월 합계(ⓑ)</th>
+                <th>과부족(남은금액)</th>
+                <th>한도 소진율</th>
+                <th>지출 비중</th>
+                <th>전월 지출(ⓐ)</th>
+                <th>전월 대비(ⓑ-ⓐ)</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+            <tfoot id="summaryTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         PAGE 2: 자료 입력 (엑셀 업로드 + 단건 추가) & 원장 명세표 조회 (1. 자료입력 및 원장조회)
+         ========================================== -->
+    <section id="page2" class="page-section active">
+      <div class="page2-layout">
+        <!-- 좌측: 엑셀 업로드 + 단건 지출 내역 직접 추가 -->
+        <div class="left-panel">
+          <!-- 엑셀 업로드 박스 (틀고정 기준에 맞게 슬림화) -->
+          <div class="upload-dropzone" id="uploadDropzone">
+            <input
+              type="file"
+              id="excelFileInput"
+              accept=".xlsx,.xlsm,.xls,.csv"
+              style="display: none;"
+            />
+            <div class="upload-drag-badge">📂 마우스로 드래그하여 업로드</div>
+            <div class="upload-title">엑셀(.xlsx, .xlsm, .xls) 또는 .csv 파일 첨부</div>
+            <div class="upload-subtitle">파일 안의 [자료입력] 시트 자동 인식 (클릭 가능)</div>
+            <div class="upload-status" id="uploadStatusText"></div>
+          </div>
+
+          <!-- 단건 지출 내역 직접 추가 카드 -->
+          <div class="entry-card">
+            <div class="entry-card-title">
+              <span class="plus-icon">＋</span>
+              <span>단건 지출 내역 직접 추가</span>
+            </div>
+
+            <form id="singleEntryForm">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="entryDate">날짜</label>
+                  <input type="date" id="entryDate" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label for="entryAccount" id="entryAccountLabel">계정 선택 (1~18)</label>
+                  <select id="entryAccount" class="form-control"></select>
+                </div>
+              </div>
+
+              <div class="form-row-1 form-group">
+                <label for="entryDesc">적요 (사용처 / 상세내역)</label>
+                <input
+                  type="text"
+                  id="entryDesc"
+                  class="form-control"
+                  placeholder="예: 바이퍼스틱, 도시가스, 진성마트 등"
+                  required
+                />
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="entryMethod">결제수단</label>
+                  <select id="entryMethod" class="form-control">
+                    <option value="카드">카드</option>
+                    <option value="현금">현금</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="entryInstallment">개월수 (0=일시불)</label>
+                  <input
+                    type="number"
+                    id="entryInstallment"
+                    class="form-control installment-input"
+                    min="0"
+                    max="60"
+                    value="0"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="entryAmount">금액 (원)</label>
+                  <input
+                    type="text"
+                    id="entryAmount"
+                    class="form-control"
+                    placeholder="예: 34,500"
+                    inputmode="numeric"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button type="submit" class="btn-submit-entry">
+                + 자료입력 시트에 내역 추가하기
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- 우측: 자료입력 원장 명세표 조회 및 인라인 편집 -->
+        <div class="ledger-card">
+          <div class="ledger-header">
+            <div class="ledger-title-wrap">
+              <div class="ledger-title-row">
+                <h2>
+                  📁 자료입력 원장 명세표 (<span class="ledger-count" id="ledgerTotalCount">0건</span>)
+                </h2>
+                <div class="header-contact-badge">
+                  <div class="contact-line">
+                    <span class="script-text">If you have any question. Send to mail(</span><a href="mailto:hsk78@outlook.kr?subject=%5B%EA%B0%80%EA%B3%84%EB%B6%80%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8%20%EB%AC%B8%EC%9D%98%5D" class="contact-email-link" title="Outlook으로 문의 메일 보내기">hsk78@outlook.kr</a><span class="script-text">)</span>
+                  </div>
+                  <div class="copyright-line">
+                    <span class="script-text">All right reserved by <span class="rgb-h">H</span><span class="rgb-s">S</span><span class="rgb-k">K</span></span>
+                  </div>
+                </div>
+                <button type="button" class="btn-outline btn-ledger-download" id="btnLedgerDirectExport" title="현재 조회된 원장 명세표 엑셀 다운로드">
+                  📥 명세표 엑셀 다운로드
+                </button>
+              </div>
+              <div class="ledger-totals-sub" id="ledgerSumSub">
+                현금 0원 / 카드 0원 (검색합계 0원)
+              </div>
+            </div>
+
+            <div class="ledger-filters-top">
+              <select id="ledgerYearFilter" class="filter-select" title="년도 필터">
+                <option value="ALL">전체 년도</option>
+              </select>
+
+              <!-- [이동된 위치: 전체 년도와 전체 월 사이] 기간별 검색 -->
+              <div class="date-filter-inline">
+                <span class="date-filter-label">📅 기간별 검색:</span>
+                <input type="date" id="filterStartDate" class="date-input-sm" />
+                <span class="date-filter-tilde">~</span>
+                <input type="date" id="filterEndDate" class="date-input-sm" />
+                <button type="button" id="btnResetPeriod" class="btn-period-reset">전체기간</button>
+              </div>
+
+              <select id="ledgerMonthFilter" class="filter-select" title="월별 필터">
+                <option value="ALL">전체 월 (1~12월)</option>
+                <option value="1">1월</option>
+                <option value="2">2월</option>
+                <option value="3">3월</option>
+                <option value="4">4월</option>
+                <option value="5">5월</option>
+                <option value="6">6월</option>
+                <option value="7">7월</option>
+                <option value="8">8월</option>
+                <option value="9">9월</option>
+                <option value="10">10월</option>
+                <option value="11">11월</option>
+                <option value="12">12월</option>
+              </select>
+
+              <select id="ledgerAccountFilter" class="filter-select" title="계정 필터">
+                <option value="ALL">전체 계정 (18개)</option>
+              </select>
+
+              <input
+                type="search"
+                id="ledgerSearchInput"
+                class="filter-search"
+                placeholder="적요 검색..."
+                title="적요 또는 계정명으로 검색"
+              />
+            </div>
+          </div>
+
+          <!-- 테이블 상단 안내문 -->
+          <div class="ledger-tip-bar">
+            💡 표 안의 날짜·계정·적요·결제수단·할부·금액을 직접 수정하면 자동 반영됩니다.
+          </div>
+
+          <!-- 원장 명세표 테이블 -->
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th style="width: 46px; text-align:center;">월</th>
+                  <th style="width: 134px; text-align:center;">날짜</th>
+                  <th style="width: 136px; text-align:center;">계정과목</th>
+                  <th style="min-width: 270px; width: 35%; text-align:center;">적요 (상세내역)</th>
+                  <th style="width: 166px; text-align:center;">결제수단</th>
+                  <th style="width: 115px; text-align:center;">금액</th>
+                  <th style="width: 145px; text-align:center;">비고 / 삭제</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody">
+                <!-- JS에서 인라인 편집 가능한 행 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ledger-footer">
+            <span id="ledgerFooterInfo">총 0건</span>
+            <button type="button" class="btn-outline" id="btnLoadMore" style="display:none;">
+              더보기 (+100건)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         PAGE 3: 아껴야 산다 (월별 소비 패턴 비교 분석 & 브리핑)
+         ========================================== -->
+    <section id="page3" class="page-section">
+      <!-- 상단 틀고정 영역 (년도/월 선택 + 비교 기준 선택 + 핵심 브리핑 KPI 4개) -->
+      <div class="page1-frozen-pane" id="page3FrozenPane">
+        <div class="dashboard-header">
+          <div class="dashboard-top-row">
+            <div class="dashboard-title-group">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h1 id="briefingMainTitle">💡 2026년 10월 [아껴야 산다] 소비 패턴 비교 브리핑</h1>
+                <span class="badge badge-danger" id="briefingStatusBadge">집중 관리 필요</span>
+              </div>
+              <p>선택한 월의 소비 패턴을 지난달 및 최근 기간 평균과 정밀 비교하여 절약 포인트를 브리핑합니다.</p>
+            </div>
+            <div class="header-contact-badge">
+              <div class="contact-line">
+                <span class="script-text">If you have any question. Send to mail(</span><a href="mailto:hsk78@outlook.kr?subject=%5B%EA%B0%80%EA%B3%84%EB%B6%80%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8%20%EB%AC%B8%EC%9D%98%5D" class="contact-email-link" title="Outlook으로 문의 메일 보내기">hsk78@outlook.kr</a><span class="script-text">)</span>
+              </div>
+              <div class="copyright-line">
+                <span class="script-text">All right reserved by <span class="rgb-h">H</span><span class="rgb-s">S</span><span class="rgb-k">K</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="selector-bar">
+            <div class="year-select-wrap">
+              <select id="briefYearSelect" class="year-select" title="브리핑 년도 선택"></select>
+            </div>
+            <div class="month-selector" id="briefMonthSelector">
+              <!-- JS에서 1월~12월 버튼 렌더링 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 핵심 브리핑 KPI 4개 -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>당월 지출 vs 지난달 지출</span>
+              <span class="badge badge-neutral" id="briefKpi1Badge">전월 대비</span>
+            </div>
+            <div class="kpi-value" id="briefKpi1Val">0원</div>
+            <div class="kpi-sub" id="briefKpi1Sub">전월 0원</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>최근 3개월 평균 대비</span>
+              <span class="badge badge-neutral" id="briefKpi2Badge">3개월 평균</span>
+            </div>
+            <div class="kpi-value" id="briefKpi2Val">0원</div>
+            <div class="kpi-sub" id="briefKpi2Sub">최근 3개월 평균 0원</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>최대 급증 계정 (절약 타깃 1순위)</span>
+              <span class="badge badge-danger">🚨 주의</span>
+            </div>
+            <div class="kpi-value" id="briefKpi3Val" style="color: var(--red);">-</div>
+            <div class="kpi-sub" id="briefKpi3Sub">전월 대비 변동 없음</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>이번 달 추천 절약 목표액</span>
+              <span class="badge badge-safe">💰 아껴야 산다</span>
+            </div>
+            <div class="kpi-value" id="briefKpi4Val" style="color: var(--green);">0원</div>
+            <div class="kpi-sub" id="briefKpi4Sub">초과·급증 계정 20% 감축 시</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- [섹션 1] 종합 소비 브리핑 리포트 & 집중 절약 처방전 TOP 3 -->
+      <div class="section-bar">
+        <h2>📢 지난달·지난기간 비교 핵심 브리핑 & 집중 절약 처방전</h2>
+        <div class="view-mode-tabs" id="briefCompareModeTabs">
+          <button type="button" class="btn-view-mode active" data-compare="prev">
+            🆚 지난달 대비 분석
+          </button>
+          <button type="button" class="btn-view-mode" data-compare="avg3">
+            📊 최근 3개월 평균 대비
+          </button>
+        </div>
+      </div>
+
+      <div class="briefing-top-grid">
+        <!-- 좌측: 자동 생성 소비 패턴 브리핑 리포트 -->
+        <div class="briefing-report-card">
+          <div class="box-title-wrap">
+            <div class="box-title">
+              <span>📋 월간 소비 패턴 종합 브리핑 리포트</span>
+            </div>
+            <span class="badge badge-purple" id="briefingPeriodTag">2026년 10월 vs 9월</span>
+          </div>
+
+          <div class="briefing-insights-list" id="briefingInsightsList">
+            <!-- JS에서 5가지 핵심 비교 브리핑 자동 생성 -->
+          </div>
+        </div>
+
+        <!-- 우측: 아껴야 산다! 집중 감축 대상 TOP 3 & 잘 아낀 계정 -->
+        <div class="briefing-action-card">
+          <div class="box-title-wrap">
+            <div class="box-title">
+              <span>🎯 "아껴야 산다" 집중 관리 TOP 3 & 절약 칭찬</span>
+            </div>
+            <span class="badge badge-danger">맞춤 처방</span>
+          </div>
+
+          <div class="saving-targets-wrap" id="savingTargetsWrap">
+            <!-- JS에서 급증 계정 TOP 3 및 절약 우수 계정 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- [섹션 2] 월별 소비 추이 그래프 & 요일별/결제수단별 소비 습관 분석 -->
+      <div class="section-bar">
+        <h2>📈 월별 지출 추이 (1~12월) & 요일별 소비 습관 패턴</h2>
+      </div>
+
+      <div class="briefing-charts-grid">
+        <!-- 좌측: 1~12월 월별 총지출 추이 및 예산선 -->
+        <div class="briefing-chart-card">
+          <div class="box-title-wrap">
+            <div class="box-title">
+              <span>📊 연간 월별 지출 추이 (지난 기간 흐름 비교)</span>
+            </div>
+            <span class="badge badge-neutral" id="monthlyTrendBadge">월 한도 기준선 표시</span>
+          </div>
+          <div class="trend-canvas-wrap">
+            <canvas id="monthlyTrendCanvas" height="230"></canvas>
+          </div>
+          <div class="trend-summary-note" id="monthlyTrendNote"></div>
+        </div>
+
+        <!-- 우측: 요일별(월~일) 지출 패턴 및 평일/주말 비중 -->
+        <div class="briefing-chart-card">
+          <div class="box-title-wrap">
+            <div class="box-title">
+              <span>📅 요일별 지출 집중도 (월~일 소비 습관)</span>
+            </div>
+            <span class="badge badge-neutral" id="weekdayPatternBadge">평일 vs 주말</span>
+          </div>
+          <div class="trend-canvas-wrap">
+            <canvas id="weekdayPatternCanvas" height="230"></canvas>
+          </div>
+          <div class="trend-summary-note" id="weekdayPatternNote"></div>
+        </div>
+      </div>
+
+      <!-- [섹션 3] 계정별 [당월 vs 지난달 vs 최근 3개월 평균] 정밀 비교 명세표 -->
+      <div class="section-bar">
+        <h2>🔍 계정별 [당월 vs 지난달 vs 최근 3개월 평균] 비교 진단표</h2>
+      </div>
+      <div class="summary-table-card">
+        <div class="table-scroll">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>계정과목</th>
+                <th>월 한도</th>
+                <th>지난달 지출(ⓐ)</th>
+                <th>최근 3개월 평균(ⓑ)</th>
+                <th>당월 지출(ⓒ)</th>
+                <th>전월 대비(ⓒ-ⓐ)</th>
+                <th>3개월 평균 대비(ⓒ-ⓑ)</th>
+                <th>주요 지출 내역 (최대 지출건)</th>
+                <th>소비 패턴 진단</th>
+              </tr>
+            </thead>
+            <tbody id="briefCompareTableBody"></tbody>
+            <tfoot id="briefCompareTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 우측 고정 사이드메뉴 (상단 메뉴 퀵바 + 맨 아래 TOP 버튼) -->
+  <aside class="right-quick-sidebar" id="rightQuickSidebar" aria-label="우측 빠른 메뉴">
+    <div class="sidebar-header">QUICK MENU</div>
+    <button type="button" class="sidebar-btn active" data-side-nav="page2" title="1. 자료입력 및 원장조회">
+      <span class="sb-icon">📝</span>
+      <span class="sb-text">자료입력·조회</span>
+    </button>
+    <button type="button" class="sidebar-btn" data-side-nav="page1" title="2. 월별 지출현황">
+      <span class="sb-icon">📊</span>
+      <span class="sb-text">월별 지출현황</span>
+    </button>
+    <button type="button" class="sidebar-btn" data-side-nav="page3" title="3. 아껴야 산다 (소비 패턴 비교 브리핑)">
+      <span class="sb-icon">💡</span>
+      <span class="sb-text">아껴야 산다</span>
+    </button>
+    <div class="sidebar-divider"></div>
+    <button type="button" class="sidebar-btn" id="sideBtnOpenSettings" title="설정 열기">
+      <span class="sb-icon">⚙️</span>
+      <span class="sb-text">설정</span>
+    </button>
+    <button type="button" class="sidebar-btn" id="sideBtnExportExcel" title="엑셀 다운로드">
+      <span class="sb-icon">📥</span>
+      <span class="sb-text">엑셀 다운로드</span>
+    </button>
+    <button type="button" class="sidebar-btn" id="sideBtnResetData" title="초기 데이터 복원">
+      <span class="sb-icon">🔄</span>
+      <span class="sb-text">데이터 복원</span>
+    </button>
+    <div class="sidebar-divider"></div>
+    <button type="button" class="sidebar-btn sidebar-top-btn" id="sideBtnScrollTop" title="맨 위로 이동">
+      <span class="sb-icon">▲</span>
+      <span class="sb-text">TOP 위로</span>
+    </button>
+  </aside>
+
+  <!-- 설정 모달 (카드 이용기간 설정 + 계정별 월 한도 설정) -->
+  <div class="modal-backdrop" id="limitModal">
+    <div class="modal-box">
+      <!-- [빨간색 박스 영역] 카드 이용기간 설정 -->
+      <div class="modal-card-period-bar">
+        <div class="card-period-row">
+          <div class="card-period-title">
+            <span>💳 카드 이용기간 설정</span>
+          </div>
+          <div class="card-period-inputs">
+            <label for="settingCardStartDay">시작일: 매월</label>
+            <input
+              type="number"
+              id="settingCardStartDay"
+              class="period-day-input"
+              min="1"
+              max="31"
+              value="3"
+            />
+            <span>일</span>
+            <span class="period-tilde">~</span>
+            <label for="settingCardEndDay">종료일: 익월</label>
+            <input
+              type="number"
+              id="settingCardEndDay"
+              class="period-day-input"
+              min="1"
+              max="31"
+              value="2"
+            />
+            <span>일</span>
+          </div>
+          <button type="button" class="btn-outline" id="btnCloseLimitModal">닫기</button>
+        </div>
+        <div class="card-period-preview" id="cardPeriodPreviewText">
+          * 설정된 기간(예: 10/3 ~ 11/2) 내 카드 할부 이용분은 다음달(11월) 카드결제일로 집계됩니다.
+        </div>
+      </div>
+
+      <div class="modal-header">
+        <h3 id="modalAccountHeaderTitle">⚙️ 계정별 월 한도 설정 (1~18번 계정)</h3>
+        <span class="modal-header-sub">계정명 수정·삭제 시 원장 내역이 자동 연동됩니다.</span>
+      </div>
+
+      <!-- 새 계정과목 추가 메뉴 바 -->
+      <div class="modal-add-account-bar">
+        <div class="add-acc-title">➕ 새 계정과목 추가</div>
+        <div class="add-acc-controls">
+          <input
+            type="text"
+            id="newAccountNameInput"
+            class="form-control add-acc-name-input"
+            placeholder="추가할 계정명 (예: 교육비, 구독료)"
+          />
+          <input
+            type="text"
+            id="newAccountLimitInput"
+            class="form-control add-acc-limit-input"
+            inputmode="numeric"
+            placeholder="월 한도 금액 (원, 예: 50,000)"
+          />
+          <button type="button" class="btn-add-account" id="btnAddNewAccount">
+            + 계정과목 추가
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="limitModalBody">
+        <!-- JS에서 계정 한도 입력칸 및 계정 수정/삭제 컨트롤 생성 -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-submit-entry" id="btnSaveLimits" style="width: auto; padding: 0 24px; height: 40px;">
+          설정 저장하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- 기본 엑셀 데이터 및 앱 스크립트 -->
+  <script src="default_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
