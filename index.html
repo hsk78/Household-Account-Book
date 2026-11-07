@@ -240,7 +240,7 @@
       <div class="page2-layout">
         <!-- 좌측: 엑셀 업로드 + 단건 지출 내역 직접 추가 -->
         <div class="left-panel">
-          <!-- 엑셀 업로드 박스 (틀고정 기준에 맞게 슬림화) -->
+          <!-- 엑셀 업로드 박스 (전문가형 비율 조정) -->
           <div class="upload-dropzone" id="uploadDropzone">
             <input
               type="file"
@@ -253,6 +253,13 @@
             <div class="upload-subtitle">파일 안의 [자료입력] 시트 자동 인식 (클릭 가능)</div>
             <div class="upload-status" id="uploadStatusText"></div>
           </div>
+
+          <!-- 업로드양식 다운받기 버튼 (빨간색 박스 위치) -->
+          <button type="button" class="btn-download-template" id="btnDownloadTemplate" title="가계부 엑셀 업로드 양식 파일(.xlsx) 다운로드">
+            <span class="template-icon">📥</span>
+            <span><strong>업로드양식 다운받기</strong></span>
+            <span class="template-badge">엑셀 .xlsx</span>
+          </button>
 
           <!-- 단건 지출 내역 직접 추가 카드 -->
           <div class="entry-card">

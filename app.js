@@ -1606,6 +1606,63 @@ function exportToExcel() {
   showToast(`가계부_지출현황_${state.selectedYear}년_${targetM}월.xlsx 파일이 다운로드되었습니다.`);
 }
 
+function downloadUploadTemplate() {
+  if (typeof XLSX === 'undefined') {
+    showToast('엑셀 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+
+  // [사용자 지정 양식]: 1~3행 공백, 4행에 컬럼 헤더 배치
+  // ,,,날짜,계정,적요,,결제수단,할부개월,금액,비고
+  const templateAoA = [
+    [],
+    [],
+    [],
+    ['', '', '', '날짜', '계정', '적요', '세부적요(선택)', '결제수단', '할부개월', '금액', '비고'],
+    ['', '', '', '2026-11-01', '식대', '구내식당', '점심식사', '카드', 0, 9000, '예시 데이터입니다.'],
+    ['', '', '', '2026-11-02', '담배', 'GS25', '편의점', '현금', 0, 4500, ''],
+    ['', '', '', '2026-11-03', '쇼핑', '무신사', '겨울외투', '카드', 3, 150000, '3개월 할부'],
+    ['', '', '', '2026-11-04', '식자재', '이마트', '과일 및 채소', '카드', 0, 32400, ''],
+    ['', '', '', '2026-11-05', '공과금', '아파트관리비', '10월분', '카드', 0, 174570, ''],
+    ['', '', '', '2026-11-06', '기타', '세탁소', '드라이클리닝', '현금', 0, 15000, '']
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(templateAoA);
+
+  // 깔끔한 열 너비 자동 설정 (전문가 스타일)
+  ws['!cols'] = [
+    { wch: 4 },  // A
+    { wch: 4 },  // B
+    { wch: 4 },  // C
+    { wch: 14 }, // D: 날짜
+    { wch: 16 }, // E: 계정
+    { wch: 22 }, // F: 적요
+    { wch: 18 }, // G: 세부적요(선택)
+    { wch: 12 }, // H: 결제수단
+    { wch: 10 }, // I: 할부개월
+    { wch: 14 }, // J: 금액
+    { wch: 20 }  // K: 비고
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, '자료입력');
+
+  // 계정과목 목록 안내 시트 (현재 등록된 계정과목 및 월 한도 참고용)
+  const guideAoA = [
+    ['계정번호', '계정과목명', '설정된 월 한도(원)', '안내사항'],
+    ...state.accounts.map((a) => [a.no, a.name, a.limit, '가계부 시스템 등록 계정']),
+    [],
+    ['💡 팁', '새로운 계정명을 입력해도 업로드 시 시스템에 자동으로 신규 등록됩니다.', '', '']
+  ];
+  const wsGuide = XLSX.utils.aoa_to_sheet(guideAoA);
+  wsGuide['!cols'] = [{ wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 50 }];
+  XLSX.utils.book_append_sheet(wb, wsGuide, '계정과목_안내');
+
+  XLSX.writeFile(wb, '가계부_업로드양식.xlsx');
+  showToast('📥 엑셀 업로드양식(가계부_업로드양식.xlsx)이 다운로드되었습니다.');
+}
+
 function setupLimitModal() {
   const modal = document.getElementById('limitModal');
   const btnOpen = document.getElementById('btnOpenLimitModal');
@@ -2713,6 +2770,11 @@ document.addEventListener('DOMContentLoaded', () => {
       fileInput.value = '';
     }
   });
+
+  const btnDownloadTemplate = document.getElementById('btnDownloadTemplate');
+  if (btnDownloadTemplate) {
+    btnDownloadTemplate.addEventListener('click', downloadUploadTemplate);
+  }
 
   const ledgerYearSelect = document.getElementById('ledgerYearFilter');
   ledgerYearSelect.addEventListener('change', (e) => {
