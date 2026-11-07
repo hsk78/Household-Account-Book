@@ -1792,6 +1792,22 @@ function setupLimitModal() {
     return firstAvailable ? firstAvailable.name : '기타';
   }
 
+  function updateModalLimitTotal() {
+    const totalEl = document.getElementById('modalLimitTotalAmount');
+    if (!totalEl) return;
+    let sum = 0;
+    const inputs = body.querySelectorAll('.limit-edit-input');
+    if (inputs.length > 0) {
+      inputs.forEach((inp) => {
+        const raw = inp.value.replace(/[^\d]/g, '');
+        sum += parseInt(raw, 10) || 0;
+      });
+    } else {
+      sum = state.accounts.reduce((acc, a) => acc + (parseInt(a.limit, 10) || 0), 0);
+    }
+    totalEl.textContent = `${sum.toLocaleString('ko-KR')}원`;
+  }
+
   function renderLimitModalAccounts() {
     const modalTitle = document.getElementById('modalAccountHeaderTitle');
     if (modalTitle) {
@@ -1809,7 +1825,6 @@ function setupLimitModal() {
             <div class="modal-acc-label-row">
               <label>
                 <span>${acc.no}. ${acc.name} / 월 한도 (원)</span>
-                <span class="acc-usage-chip" title="원장에 입력된 지출 내역 건수">${usedCount}건</span>
               </label>
               <div class="modal-acc-actions">
                 <button type="button" class="btn-acc-mini" data-action="start-rename" data-idx="${idx}" title="계정명 수정 (원장 내역 자동 연동)">✏️ 수정</button>
@@ -1844,6 +1859,8 @@ function setupLimitModal() {
         `;
       })
       .join('');
+
+    updateModalLimitTotal();
   }
 
   // 모달 내부 입력 및 버튼 이벤트 위임
@@ -1852,6 +1869,7 @@ function setupLimitModal() {
     if (target.classList.contains('limit-edit-input')) {
       const raw = target.value.replace(/[^\d]/g, '');
       target.value = raw ? parseInt(raw, 10).toLocaleString('ko-KR') : '';
+      updateModalLimitTotal();
     }
   });
 
