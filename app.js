@@ -1,22 +1,22 @@
 const DEFAULT_ACCOUNTS = [
-  { no: 1, name: '식대', limit: 80000, patternType: 'diagonal-down', bgColor: '#f1f5f9', fgColor: '#1e293b' },
-  { no: 2, name: '담배', limit: 86400, patternType: 'grid', bgColor: '#e2e8f0', fgColor: '#0f172a' },
-  { no: 3, name: '식자재', limit: 60000, patternType: 'dots', bgColor: '#f8fafc', fgColor: '#334155' },
-  { no: 4, name: '생활용품', limit: 50000, patternType: 'horizontal', bgColor: '#f1f5f9', fgColor: '#475569' },
-  { no: 5, name: '간식', limit: 70000, patternType: 'vertical', bgColor: '#e2e8f0', fgColor: '#1e293b' },
-  { no: 6, name: '쇼핑', limit: 50000, patternType: 'cross-diagonal', bgColor: '#f8fafc', fgColor: '#0f172a' },
-  { no: 7, name: '기타', limit: 100000, patternType: 'checkerboard', bgColor: '#f1f5f9', fgColor: '#334155' },
-  { no: 8, name: '게임및모임', limit: 70000, patternType: 'zigzag', bgColor: '#e2e8f0', fgColor: '#1e293b' },
-  { no: 9, name: '주유비(바이크)', limit: 100000, patternType: 'reverse-diagonal', bgColor: '#f8fafc', fgColor: '#475569' },
-  { no: 10, name: '주유비(자동차)', limit: 60000, patternType: 'dense-dots', bgColor: '#f1f5f9', fgColor: '#0f172a' },
-  { no: 11, name: '통신비', limit: 60000, patternType: 'bricks', bgColor: '#e2e8f0', fgColor: '#334155' },
-  { no: 12, name: '공과금', limit: 240000, patternType: 'waves', bgColor: '#f8fafc', fgColor: '#1e293b' },
-  { no: 13, name: '로또', limit: 25000, patternType: 'cross', bgColor: '#f1f5f9', fgColor: '#475569' },
-  { no: 14, name: '보험료', limit: 110000, patternType: 'scales', bgColor: '#e2e8f0', fgColor: '#0f172a' },
-  { no: 15, name: '병원비&약값', limit: 20000, patternType: 'double-diagonal', bgColor: '#f8fafc', fgColor: '#334155' },
-  { no: 16, name: '수선비(자동차)', limit: 0, patternType: 'hexagons', bgColor: '#f1f5f9', fgColor: '#1e293b' },
-  { no: 17, name: '수선비(바이크)', limit: 0, patternType: 'herringbone', bgColor: '#e2e8f0', fgColor: '#475569' },
-  { no: 18, name: '수선비(주거)', limit: 0, patternType: 'plaid', bgColor: '#f8fafc', fgColor: '#0f172a' }
+  { no: 1, patternType: 'diagonal-down', bgColor: '#f1f5f9', fgColor: '#1e293b' },
+  { no: 2, patternType: 'grid', bgColor: '#e2e8f0', fgColor: '#0f172a' },
+  { no: 3, patternType: 'dots', bgColor: '#f8fafc', fgColor: '#334155' },
+  { no: 4, patternType: 'horizontal', bgColor: '#f1f5f9', fgColor: '#475569' },
+  { no: 5, patternType: 'vertical', bgColor: '#e2e8f0', fgColor: '#1e293b' },
+  { no: 6, patternType: 'cross-diagonal', bgColor: '#f8fafc', fgColor: '#0f172a' },
+  { no: 7, patternType: 'checkerboard', bgColor: '#f1f5f9', fgColor: '#334155' },
+  { no: 8, patternType: 'zigzag', bgColor: '#e2e8f0', fgColor: '#1e293b' },
+  { no: 9, patternType: 'reverse-diagonal', bgColor: '#f8fafc', fgColor: '#475569' },
+  { no: 10, patternType: 'dense-dots', bgColor: '#f1f5f9', fgColor: '#0f172a' },
+  { no: 11, patternType: 'bricks', bgColor: '#e2e8f0', fgColor: '#334155' },
+  { no: 12, patternType: 'waves', bgColor: '#f8fafc', fgColor: '#1e293b' },
+  { no: 13, patternType: 'cross', bgColor: '#f1f5f9', fgColor: '#475569' },
+  { no: 14, patternType: 'scales', bgColor: '#e2e8f0', fgColor: '#0f172a' },
+  { no: 15, patternType: 'double-diagonal', bgColor: '#f8fafc', fgColor: '#334155' },
+  { no: 16, patternType: 'hexagons', bgColor: '#f1f5f9', fgColor: '#1e293b' },
+  { no: 17, patternType: 'herringbone', bgColor: '#e2e8f0', fgColor: '#475569' },
+  { no: 18, patternType: 'plaid', bgColor: '#f8fafc', fgColor: '#0f172a' }
 ];
 
 const STORAGE_KEYS = {
@@ -275,7 +275,70 @@ function getExcelPatternCanvas(type, fgColor = '#1e293b', bgColor = '#f8fafc', s
   return res;
 }
 
+function getEmptyParkingState(defaultMonth) {
+  return {
+    subAccounts: [],
+    actualBankBalance: 0,
+    targetDueDay: 11,
+    selectedMonth: defaultMonth || new Date().getMonth() + 1,
+    fixedTransfers: [],
+    cardCompanies: [],
+    monthlyCardBills: {},
+    rows: []
+  };
+}
+
+function syncToNativeDisk() {
+  try {
+    const payload = JSON.stringify({
+      version: '2.0',
+      updatedAt: new Date().toISOString(),
+      settings: state.settings,
+      accounts: state.accounts,
+      rows: state.rows,
+      parking: state.parking,
+      selectedYear: state.selectedYear,
+      selectedMonth: state.selectedMonth
+    });
+    if (typeof fetch === 'function' && typeof location !== 'undefined' && /^https?:$/i.test(location.protocol)) {
+      fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: payload,
+        keepalive: true
+      }).catch(() => {});
+    }
+  } catch (e) {
+    // Ignore when running outside native server
+  }
+}
+
 function loadState() {
+  const nowYear = new Date().getFullYear();
+  const nowMonth = new Date().getMonth() + 1;
+
+  // 1) 윈도우 네이티브 파일 디스크 저장소(__NATIVE_DISK_STATE__) 우선 복원
+  // 인터넷 사용기록/캐시/쿠키 삭제 시에도 로컬 디스크(%APPDATA%\어디갔지\data\household_data.json)에서 100% 보존됨
+  if (window.__NATIVE_DISK_STATE__ && typeof window.__NATIVE_DISK_STATE__ === 'object') {
+    const disk = window.__NATIVE_DISK_STATE__;
+    try {
+      if (disk.settings && typeof disk.settings === 'object') {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(disk.settings));
+      }
+      if (Array.isArray(disk.accounts)) {
+        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(disk.accounts));
+      }
+      if (Array.isArray(disk.rows)) {
+        localStorage.setItem(STORAGE_KEYS.LEDGER, JSON.stringify(disk.rows));
+      }
+      if (disk.parking && typeof disk.parking === 'object') {
+        localStorage.setItem(STORAGE_KEYS.PARKING, JSON.stringify(disk.parking));
+      }
+    } catch (e) {
+      // Ignore storage quota errors
+    }
+  }
+
   try {
     const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
     if (savedSettings) {
@@ -294,27 +357,27 @@ function loadState() {
   try {
     const savedAccounts = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
     if (savedAccounts) {
-      state.accounts = JSON.parse(savedAccounts);
+      const parsedAcc = JSON.parse(savedAccounts);
+      state.accounts = Array.isArray(parsedAcc) ? parsedAcc : [];
     } else {
-      state.accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+      state.accounts = [];
     }
   } catch (e) {
-    state.accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    state.accounts = [];
   }
 
   try {
     const savedRows = localStorage.getItem(STORAGE_KEYS.LEDGER);
     if (savedRows) {
-      state.rows = JSON.parse(savedRows);
-    } else if (Array.isArray(window.INITIAL_LEDGER_DATA)) {
+      const parsedRows = JSON.parse(savedRows);
+      state.rows = Array.isArray(parsedRows) ? parsedRows : [];
+    } else if (Array.isArray(window.INITIAL_LEDGER_DATA) && window.INITIAL_LEDGER_DATA.length > 0) {
       state.rows = JSON.parse(JSON.stringify(window.INITIAL_LEDGER_DATA));
     } else {
       state.rows = [];
     }
   } catch (e) {
-    state.rows = Array.isArray(window.INITIAL_LEDGER_DATA)
-      ? JSON.parse(JSON.stringify(window.INITIAL_LEDGER_DATA))
-      : [];
+    state.rows = [];
   }
 
   state.rows.forEach((r) => {
@@ -327,16 +390,20 @@ function loadState() {
   if (years.length > 0) {
     state.selectedYear = Math.max(...years);
   } else {
-    state.selectedYear = 2026;
+    state.selectedYear = nowYear;
   }
 
   const yearRows = state.rows.filter((r) => getYearFromDate(r.date) === state.selectedYear);
   const monthsWithData = new Set(yearRows.map((r) => r.month));
-  for (let m = 12; m >= 1; m--) {
-    if (monthsWithData.has(m)) {
-      state.selectedMonth = m;
-      break;
+  if (monthsWithData.size > 0) {
+    for (let m = 12; m >= 1; m--) {
+      if (monthsWithData.has(m)) {
+        state.selectedMonth = m;
+        break;
+      }
     }
+  } else {
+    state.selectedMonth = nowMonth;
   }
 
   // 파킹통장 및 통장최소금액 데이터 로드
@@ -346,43 +413,29 @@ function loadState() {
       state.parking = JSON.parse(savedParking);
     } else if (window.INITIAL_PARKING_DATA) {
       state.parking = JSON.parse(JSON.stringify(window.INITIAL_PARKING_DATA));
+    } else {
+      state.parking = getEmptyParkingState(nowMonth);
     }
   } catch (e) {
-    state.parking = window.INITIAL_PARKING_DATA
-      ? JSON.parse(JSON.stringify(window.INITIAL_PARKING_DATA))
-      : null;
+    state.parking = getEmptyParkingState(nowMonth);
   }
 
-  if (!state.parking || !Array.isArray(state.parking.rows)) {
-    state.parking = window.INITIAL_PARKING_DATA
-      ? JSON.parse(JSON.stringify(window.INITIAL_PARKING_DATA))
-      : {
-          subAccounts: [
-            { name: '생활비', note: '타이어 88만' },
-            { name: '비상금', note: '' },
-            { name: '할부금', note: '' },
-            { name: '해외주식', note: '' },
-            { name: 'ISA', note: '' },
-            { name: '연금계좌', note: '' }
-          ],
-          actualBankBalance: 2887590,
-          targetDueDay: 11,
-          selectedMonth: 10,
-          fixedTransfers: [
-            { id: 'ft1', dayLabel: '10일', amount: 20000, highlight: false },
-            { id: 'ft2', dayLabel: '11일', amount: 0, highlight: false },
-            { id: 'ft3', dayLabel: '15일', amount: 82450, highlight: false },
-            { id: 'ft4', dayLabel: '20일', amount: 0, highlight: false },
-            { id: 'ft5', dayLabel: '24일', amount: 250000, highlight: true },
-            { id: 'ft6', dayLabel: '기타', amount: 0, highlight: false }
-          ],
-          cardCompanies: ['현대', '기업은행', '신한', '시티', '삼성'],
-          monthlyCardBills: {},
-          rows: []
-        };
+  if (!state.parking || typeof state.parking !== 'object') {
+    state.parking = getEmptyParkingState(nowMonth);
   }
+  if (!Array.isArray(state.parking.subAccounts)) state.parking.subAccounts = [];
+  if (!Array.isArray(state.parking.fixedTransfers)) state.parking.fixedTransfers = [];
+  if (!Array.isArray(state.parking.cardCompanies)) state.parking.cardCompanies = [];
+  if (!state.parking.monthlyCardBills || typeof state.parking.monthlyCardBills !== 'object') {
+    state.parking.monthlyCardBills = {};
+  }
+  if (!Array.isArray(state.parking.rows)) state.parking.rows = [];
+  if (typeof state.parking.actualBankBalance !== 'number') {
+    state.parking.actualBankBalance = Number(state.parking.actualBankBalance) || 0;
+  }
+  if (!state.parking.targetDueDay) state.parking.targetDueDay = 11;
   if (!state.parking.selectedMonth) {
-    state.parking.selectedMonth = 10;
+    state.parking.selectedMonth = nowMonth;
   }
 }
 
@@ -397,6 +450,7 @@ function saveState() {
   } catch (e) {
     console.error('Failed to save to localStorage:', e);
   }
+  syncToNativeDisk();
 }
 
 function switchTab(pageId) {
@@ -450,12 +504,16 @@ function renderYearDropdown() {
 function populateAccountSelects() {
   const entrySelect = document.getElementById('entryAccount');
   if (entrySelect) {
-    entrySelect.innerHTML = state.accounts
-      .map(
-        (acc) =>
-          `<option value="${acc.name}">${acc.no}. ${acc.name} (한도 ${formatNumber(acc.limit)}원)</option>`
-      )
-      .join('');
+    if (state.accounts.length === 0) {
+      entrySelect.innerHTML = `<option value="">등록된 계정 없음 ([⚙️ 설정]에서 추가)</option>`;
+    } else {
+      entrySelect.innerHTML = state.accounts
+        .map(
+          (acc) =>
+            `<option value="${acc.name}">${acc.no}. ${acc.name} (한도 ${formatNumber(acc.limit)}원)</option>`
+        )
+        .join('');
+    }
   }
 
   const filterSelect = document.getElementById('ledgerAccountFilter');
@@ -473,10 +531,18 @@ function populateAccountSelects() {
   if (kpiAccBadge) kpiAccBadge.textContent = `${state.accounts.length}개 계정`;
 
   const entryAccLabel = document.getElementById('entryAccountLabel');
-  if (entryAccLabel) entryAccLabel.textContent = `계정 선택 (1~${state.accounts.length})`;
+  if (entryAccLabel) {
+    entryAccLabel.textContent =
+      state.accounts.length > 0 ? `계정 선택 (1~${state.accounts.length})` : `계정 선택 (0개)`;
+  }
 
   const modalTitle = document.getElementById('modalAccountHeaderTitle');
-  if (modalTitle) modalTitle.textContent = `⚙️ 계정별 월 한도 설정 (1~${state.accounts.length}번 계정)`;
+  if (modalTitle) {
+    modalTitle.textContent =
+      state.accounts.length > 0
+        ? `⚙️ 계정별 월 한도 설정 (1~${state.accounts.length}번 계정)`
+        : `⚙️ 계정별 월 한도 설정 (0개 계정)`;
+  }
 
   const btnViewCards = document.getElementById('btnViewCards');
   if (btnViewCards) btnViewCards.textContent = `📑 ${state.accounts.length}개 계정 카드`;
@@ -927,6 +993,15 @@ function renderAccountCards(statsByAccount) {
   const gridEl = document.getElementById('accountsGrid');
   if (!gridEl) return;
 
+  if (statsByAccount.length === 0) {
+    gridEl.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; color: var(--text-muted); font-weight: 600; background: #fff; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+        등록된 계정과목이 없습니다. 상단 [⚙️ 설정]에서 계정을 추가하거나 [📂 데이터 복원]으로 백업 파일을 복원해 주세요.
+      </div>
+    `;
+    return;
+  }
+
   gridEl.innerHTML = statsByAccount
     .map((item) => {
       const isOver =
@@ -1014,53 +1089,63 @@ function renderAccountCards(statsByAccount) {
 
 function renderSummaryTable(statsByAccount, totalLimit, totalCash, totalCard, totalSpent, totalPrevSpent, overallDiff, overallRate, isAnnual) {
   const tbody = document.getElementById('summaryTableBody');
-  tbody.innerHTML = statsByAccount
-    .map((item) => {
-      const shareRate = totalSpent > 0 ? (item.spent / totalSpent) * 100 : 0;
-      const momDiff = item.spent - item.prevSpent;
-      const isOver =
-        (item.effectiveLimit > 0 && item.spent > item.effectiveLimit) ||
-        (item.effectiveLimit === 0 && item.spent > 0);
-      const rateLabel =
-        item.effectiveLimit > 0
-          ? `${item.rate.toFixed(1)}%`
-          : item.spent > 0
-          ? '초과(무한도)'
-          : '0.0%';
-      const fillColor = isOver ? '#ef4444' : item.rate >= 80 ? '#f59e0b' : '#3b82f6';
-      const fillW =
-        item.effectiveLimit > 0 ? Math.min(100, item.rate) : item.spent > 0 ? 100 : 0;
+  if (statsByAccount.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="11" style="text-align: center; padding: 36px 16px; color: var(--text-muted); font-weight: 600;">
+          등록된 계정과목 및 지출 내역이 없습니다.
+        </td>
+      </tr>
+    `;
+  } else {
+    tbody.innerHTML = statsByAccount
+      .map((item) => {
+        const shareRate = totalSpent > 0 ? (item.spent / totalSpent) * 100 : 0;
+        const momDiff = item.spent - item.prevSpent;
+        const isOver =
+          (item.effectiveLimit > 0 && item.spent > item.effectiveLimit) ||
+          (item.effectiveLimit === 0 && item.spent > 0);
+        const rateLabel =
+          item.effectiveLimit > 0
+            ? `${item.rate.toFixed(1)}%`
+            : item.spent > 0
+            ? '초과(무한도)'
+            : '0.0%';
+        const fillColor = isOver ? '#ef4444' : item.rate >= 80 ? '#f59e0b' : '#3b82f6';
+        const fillW =
+          item.effectiveLimit > 0 ? Math.min(100, item.rate) : item.spent > 0 ? 100 : 0;
 
-      return `
-        <tr>
-          <td><strong>${item.no}</strong></td>
-          <td>
-            <strong>${item.name}</strong>
-          </td>
-          <td>${formatNumber(item.effectiveLimit)}원</td>
-          <td>${formatNumber(item.cash)}원</td>
-          <td>${formatNumber(item.card)}원</td>
-          <td><strong>${formatNumber(item.spent)}원</strong></td>
-          <td style="color:${item.diffLimit < 0 ? 'var(--red)' : 'var(--green)'}; font-weight:700;">
-            ${formatNumber(item.diffLimit)}원
-          </td>
-          <td>
-            <div class="inline-rate-bar">
-              <div class="mini-track">
-                <div class="mini-fill" style="width:${fillW}%; background:${fillColor}"></div>
+        return `
+          <tr>
+            <td><strong>${item.no}</strong></td>
+            <td>
+              <strong>${item.name}</strong>
+            </td>
+            <td>${formatNumber(item.effectiveLimit)}원</td>
+            <td>${formatNumber(item.cash)}원</td>
+            <td>${formatNumber(item.card)}원</td>
+            <td><strong>${formatNumber(item.spent)}원</strong></td>
+            <td style="color:${item.diffLimit < 0 ? 'var(--red)' : 'var(--green)'}; font-weight:700;">
+              ${formatNumber(item.diffLimit)}원
+            </td>
+            <td>
+              <div class="inline-rate-bar">
+                <div class="mini-track">
+                  <div class="mini-fill" style="width:${fillW}%; background:${fillColor}"></div>
+                </div>
+                <span style="color:${isOver ? 'var(--red)' : 'var(--text-main)'}; font-weight:700;">${rateLabel}</span>
               </div>
-              <span style="color:${isOver ? 'var(--red)' : 'var(--text-main)'}; font-weight:700;">${rateLabel}</span>
-            </div>
-          </td>
-          <td>${shareRate.toFixed(1)}%</td>
-          <td>${!isAnnual ? formatNumber(item.prevSpent) + '원' : '-'}</td>
-          <td style="color:${momDiff > 0 ? 'var(--red)' : momDiff < 0 ? 'var(--primary-dark)' : 'var(--text-sub)'}; font-weight:600;">
-            ${!isAnnual ? (momDiff > 0 ? '+' : '') + formatNumber(momDiff) + '원' : '-'}
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
+            </td>
+            <td>${shareRate.toFixed(1)}%</td>
+            <td>${!isAnnual ? formatNumber(item.prevSpent) + '원' : '-'}</td>
+            <td style="color:${momDiff > 0 ? 'var(--red)' : momDiff < 0 ? 'var(--primary-dark)' : 'var(--text-sub)'}; font-weight:600;">
+              ${!isAnnual ? (momDiff > 0 ? '+' : '') + formatNumber(momDiff) + '원' : '-'}
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
 
   const totalMomDiff = totalSpent - totalPrevSpent;
   document.getElementById('summaryTableFoot').innerHTML = `
@@ -1306,6 +1391,10 @@ function setupEntryForm() {
 
     if (!dateVal) {
       showToast('날짜를 선택해주세요.');
+      return;
+    }
+    if (!accountVal) {
+      showToast('등록된 계정과목이 없습니다. 상단 [⚙️ 설정]에서 계정을 먼저 추가해주세요.');
       return;
     }
     if (!descVal) {
@@ -1687,7 +1776,7 @@ function downloadUploadTemplate() {
     [],
     ['', '', '', '날짜', '계정', '적요', '세부적요(선택)', '결제수단', '할부개월', '금액', '비고'],
     ['', '', '', '2026-11-01', '식대', '구내식당', '점심식사', '카드', 0, 9000, '예시 데이터입니다.'],
-    ['', '', '', '2026-11-02', '담배', 'GS25', '편의점', '현금', 0, 4500, ''],
+    ['', '', '', '2026-11-02', '교통비', '지하철', '대중교통', '카드', 0, 1500, ''],
     ['', '', '', '2026-11-03', '쇼핑', '무신사', '겨울외투', '카드', 3, 150000, '3개월 할부'],
     ['', '', '', '2026-11-04', '식자재', '이마트', '과일 및 채소', '카드', 0, 32400, ''],
     ['', '', '', '2026-11-05', '공과금', '아파트관리비', '10월분', '카드', 0, 174570, ''],
@@ -1811,7 +1900,20 @@ function setupLimitModal() {
   function renderLimitModalAccounts() {
     const modalTitle = document.getElementById('modalAccountHeaderTitle');
     if (modalTitle) {
-      modalTitle.textContent = `⚙️ 계정별 월 한도 설정 (1~${state.accounts.length}번 계정)`;
+      modalTitle.textContent =
+        state.accounts.length > 0
+          ? `⚙️ 계정별 월 한도 설정 (1~${state.accounts.length}번 계정)`
+          : `⚙️ 계정별 월 한도 설정 (0개 계정)`;
+    }
+
+    if (state.accounts.length === 0) {
+      body.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; color: var(--text-muted); font-weight: 600; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1;">
+          등록된 계정과목이 없습니다.<br>위 <strong>[➕ 새 계정과목 추가]</strong>에서 계정을 등록하거나 상단 <strong>[📂 데이터 복원]</strong>으로 백업 자료를 불러오세요.
+        </div>
+      `;
+      updateModalLimitTotal();
+      return;
     }
 
     body.innerHTML = state.accounts
@@ -2495,43 +2597,53 @@ function renderBriefingPage() {
 
   // 7. 하단 계정별 정밀 비교 테이블 렌더링
   const tbody = document.getElementById('briefCompareTableBody');
-  tbody.innerHTML = accountComparisons
-    .map((item) => {
-      const topTxLabel = item.topTx
-        ? `${item.topTx.desc} (${formatNumber(item.topTx.amount)}원)`
-        : '-';
+  if (accountComparisons.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="10" style="text-align:center; padding: 36px 16px; color: var(--text-muted); font-weight: 600;">
+          등록된 계정과목 및 지출 내역이 없습니다.
+        </td>
+      </tr>
+    `;
+  } else {
+    tbody.innerHTML = accountComparisons
+      .map((item) => {
+        const topTxLabel = item.topTx
+          ? `${item.topTx.desc} (${formatNumber(item.topTx.amount)}원)`
+          : '-';
 
-      let statusBadgeHtml = '<span class="badge badge-neutral">➖ 평균 유지</span>';
-      if (item.cSpent === 0 && item.pSpent === 0) {
-        statusBadgeHtml = '<span class="badge badge-neutral">지출 없음</span>';
-      } else if (item.limit > 0 && item.cSpent > item.limit && item.diffPrev > 0) {
-        statusBadgeHtml = '<span class="badge badge-danger">🚨 한도초과·급증</span>';
-      } else if (item.diffPrev > 30000 || (item.avg3Spent > 0 && item.diffAvg3 > 30000)) {
-        statusBadgeHtml = '<span class="badge badge-warn">⚠️ 지출 증가</span>';
-      } else if (item.diffPrev < 0) {
-        statusBadgeHtml = '<span class="badge badge-safe">✅ 절약 성공</span>';
-      }
+        let statusBadgeHtml = '<span class="badge badge-neutral">➖ 평균 유지</span>';
+        if (item.cSpent === 0 && item.pSpent === 0) {
+          statusBadgeHtml = '<span class="badge badge-neutral">지출 없음</span>';
+        } else if (item.limit > 0 && item.cSpent > item.limit && item.diffPrev > 0) {
+          statusBadgeHtml = '<span class="badge badge-danger">🚨 한도초과·급증</span>';
+        } else if (item.diffPrev > 30000 || (item.avg3Spent > 0 && item.diffAvg3 > 30000)) {
+          statusBadgeHtml = '<span class="badge badge-warn">⚠️ 지출 증가</span>';
+        } else if (item.diffPrev < 0) {
+          statusBadgeHtml = '<span class="badge badge-safe">✅ 절약 성공</span>';
+        }
 
-      return `
-        <tr>
-          <td><strong>${item.no}</strong></td>
-          <td><strong>${item.name}</strong></td>
-          <td>${formatNumber(item.limit)}원</td>
-          <td>${formatNumber(item.pSpent)}원</td>
-          <td>${formatNumber(item.avg3Spent)}원</td>
-          <td><strong>${formatNumber(item.cSpent)}원</strong></td>
-          <td style="color:${item.diffPrev > 0 ? 'var(--red)' : item.diffPrev < 0 ? 'var(--green)' : 'var(--text-sub)'}; font-weight:700;">
-            ${item.diffPrev > 0 ? '+' : ''}${formatNumber(item.diffPrev)}원
-          </td>
-          <td style="color:${item.diffAvg3 > 0 ? 'var(--red)' : item.diffAvg3 < 0 ? 'var(--green)' : 'var(--text-sub)'}; font-weight:700;">
-            ${item.diffAvg3 > 0 ? '+' : ''}${formatNumber(item.diffAvg3)}원
-          </td>
-          <td style="text-align:left; font-size:0.8rem; color:var(--text-sub);">${topTxLabel}</td>
-          <td style="text-align:center;">${statusBadgeHtml}</td>
-        </tr>
-      `;
-    })
-    .join('');
+        return `
+          <tr>
+            <td><strong>${item.no}</strong></td>
+            <td><strong>${item.name}</strong></td>
+            <td>${formatNumber(item.limit)}원</td>
+            <td>${formatNumber(item.pSpent)}원</td>
+            <td>${formatNumber(item.avg3Spent)}원</td>
+            <td><strong>${formatNumber(item.cSpent)}원</strong></td>
+            <td style="color:${item.diffPrev > 0 ? 'var(--red)' : item.diffPrev < 0 ? 'var(--green)' : 'var(--text-sub)'}; font-weight:700;">
+              ${item.diffPrev > 0 ? '+' : ''}${formatNumber(item.diffPrev)}원
+            </td>
+            <td style="color:${item.diffAvg3 > 0 ? 'var(--red)' : item.diffAvg3 < 0 ? 'var(--green)' : 'var(--text-sub)'}; font-weight:700;">
+              ${item.diffAvg3 > 0 ? '+' : ''}${formatNumber(item.diffAvg3)}원
+            </td>
+            <td style="text-align:left; font-size:0.8rem; color:var(--text-sub);">${topTxLabel}</td>
+            <td style="text-align:center;">${statusBadgeHtml}</td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
 
   document.getElementById('briefCompareTableFoot').innerHTML = `
     <tr>
@@ -2810,6 +2922,13 @@ function setupRightSidebar() {
     });
   }
 
+  const sideBtnHelp = document.getElementById('sideBtnOpenHelp');
+  if (sideBtnHelp) {
+    sideBtnHelp.addEventListener('click', () => {
+      document.getElementById('btnOpenHelpModal')?.click();
+    });
+  }
+
   const sideBtnTop = document.getElementById('sideBtnScrollTop');
   if (sideBtnTop) {
     sideBtnTop.addEventListener('click', () => {
@@ -2952,11 +3071,40 @@ document.addEventListener('DOMContentLoaded', () => {
   setupBriefingPage();
   setupParkingPage();
   setupRightSidebar();
+  setupResetAllAndRestoreModals();
+  setupHelpModal();
 
   renderDashboard();
   renderLedger();
   renderBriefingPage();
   renderParkingPage();
+
+  // 윈도우 프로그램 실행 환경일 때 주기적 하트비트 및 창 종료 시 안전한 디스크 동기화 보장
+  if (typeof location !== 'undefined' && /^https?:$/i.test(location.protocol)) {
+    setInterval(() => {
+      fetch('/api/heartbeat', { method: 'POST', keepalive: true }).catch(() => {});
+    }, 4000);
+
+    window.addEventListener('beforeunload', () => {
+      try {
+        if (navigator.sendBeacon) {
+          const payload = JSON.stringify({
+            version: '2.0',
+            updatedAt: new Date().toISOString(),
+            settings: state.settings,
+            accounts: state.accounts,
+            rows: state.rows,
+            parking: state.parking,
+            selectedYear: state.selectedYear,
+            selectedMonth: state.selectedMonth
+          });
+          navigator.sendBeacon('/api/data', payload);
+        }
+      } catch (e) {
+        // Ignore
+      }
+    });
+  }
 });
 
 /* ========================================================
@@ -3246,40 +3394,50 @@ function renderParkingPage() {
   const stats = getParkingSubAccountStats();
   const summaryTbody = document.getElementById('parkingSummaryTbody');
   if (summaryTbody) {
-    summaryTbody.innerHTML = stats.list
-      .map((item, idx) => {
-        const escapedNote = String(item.note || '').replace(/"/g, '&quot;');
-        const canDelete = item.base === 0 && item.deposit === 0 && item.withdraw === 0 && stats.list.length > 1;
-        return `
-          <tr>
-            <td class="pk-acc-name-cell">
-              <div class="pk-acc-name-inner">
-                <span>${item.name}</span>
-                ${
-                  canDelete
-                    ? `<button type="button" class="pk-subacc-del-btn" data-del-subacc="${idx}" title="사용 내역 없는 계정 삭제">×</button>`
-                    : ''
-                }
-              </div>
-            </td>
-            <td class="num-cell">${formatDashOrNum(item.base)}</td>
-            <td class="num-cell">${formatDashOrNum(item.deposit)}</td>
-            <td class="num-cell">${formatDashOrNum(item.withdraw)}</td>
-            <td class="num-cell num-bold">${formatDashOrNum(item.balance)}</td>
-            <td class="note-cell" style="word-break: break-all;">
-              <textarea class="excel-cell-input pk-subacc-note-input" data-subacc-idx="${idx}" rows="1">${escapedNote}</textarea>
-            </td>
-          </tr>
-        `;
-      })
-      .join('');
+    if (stats.list.length === 0) {
+      summaryTbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align:center; padding: 24px 12px; color: var(--text-muted); font-weight: 600;">
+            등록된 파킹계정이 없습니다. 상단 [+ 계정 추가]로 추가해 주세요.
+          </td>
+        </tr>
+      `;
+    } else {
+      summaryTbody.innerHTML = stats.list
+        .map((item, idx) => {
+          const escapedNote = String(item.note || '').replace(/"/g, '&quot;');
+          const canDelete = item.base === 0 && item.deposit === 0 && item.withdraw === 0 && stats.list.length >= 1;
+          return `
+            <tr>
+              <td class="pk-acc-name-cell">
+                <div class="pk-acc-name-inner">
+                  <span>${item.name}</span>
+                  ${
+                    canDelete
+                      ? `<button type="button" class="pk-subacc-del-btn" data-del-subacc="${idx}" title="사용 내역 없는 계정 삭제">×</button>`
+                      : ''
+                  }
+                </div>
+              </td>
+              <td class="num-cell">${formatDashOrNum(item.base)}</td>
+              <td class="num-cell">${formatDashOrNum(item.deposit)}</td>
+              <td class="num-cell">${formatDashOrNum(item.withdraw)}</td>
+              <td class="num-cell num-bold">${formatDashOrNum(item.balance)}</td>
+              <td class="note-cell" style="word-break: break-all;">
+                <textarea class="excel-cell-input pk-subacc-note-input" data-subacc-idx="${idx}" rows="1">${escapedNote}</textarea>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
 
-    summaryTbody.querySelectorAll('.pk-subacc-note-input').forEach((ta) => {
-      ta.style.height = 'auto';
-      if (ta.scrollHeight > 26) {
-        ta.style.height = `${ta.scrollHeight}px`;
-      }
-    });
+      summaryTbody.querySelectorAll('.pk-subacc-note-input').forEach((ta) => {
+        ta.style.height = 'auto';
+        if (ta.scrollHeight > 26) {
+          ta.style.height = `${ta.scrollHeight}px`;
+        }
+      });
+    }
   }
 
   const actualBal = Number(state.parking.actualBankBalance) || 0;
@@ -3320,57 +3478,77 @@ function renderParkingPage() {
   const ftTbody = document.getElementById('fixedTransferTbody');
 
   if (ftThead && ftTbody) {
-    const colSpan = Math.max(1, ftList.length);
-    const dayHeadersHtml = ftList
-      .map((ft, idx) => {
-        const escapedLabel = String(ft.dayLabel || '').replace(/"/g, '&quot;');
-        return `
-          <th class="${ft.highlight ? 'highlight-pink-th' : ''}">
-            <div class="ft-header-cell-wrap">
-              <input type="text" class="ft-day-label-input" data-ft-idx="${idx}" value="${escapedLabel}" title="이체일 또는 고정비 항목명 수정" />
-              <div class="ft-header-tools">
-                <button type="button" class="ft-star-btn ${ft.highlight ? 'active' : ''}" data-ft-star="${idx}" title="분홍색 강조 배경 토글">★</button>
-                ${
-                  ftList.length > 1
-                    ? `<button type="button" class="ft-del-btn" data-ft-del="${idx}" title="이체일 칸 삭제">×</button>`
-                    : ''
-                }
+    if (ftList.length === 0) {
+      ftThead.innerHTML = `
+        <tr>
+          <th rowspan="2" style="width: 38px;">구분</th>
+          <th>정기 이체금액</th>
+          <th rowspan="2" style="width: 68px;">합계</th>
+        </tr>
+        <tr>
+          <th style="color: #64748b; font-weight: 600;">등록된 이체일 없음 (+ 이체일 칸 추가)</th>
+        </tr>
+      `;
+      ftTbody.innerHTML = `
+        <tr>
+          <td style="text-align:center; font-weight:800; background:#f8fafc;">금액</td>
+          <td style="text-align:center; color:#94a3b8;">-</td>
+          <td id="fixedTransferTotalCell" class="num-cell num-bold" style="background:#f8fafc;">-</td>
+        </tr>
+      `;
+    } else {
+      const colSpan = Math.max(1, ftList.length);
+      const dayHeadersHtml = ftList
+        .map((ft, idx) => {
+          const escapedLabel = String(ft.dayLabel || '').replace(/"/g, '&quot;');
+          return `
+            <th class="${ft.highlight ? 'highlight-pink-th' : ''}">
+              <div class="ft-header-cell-wrap">
+                <input type="text" class="ft-day-label-input" data-ft-idx="${idx}" value="${escapedLabel}" title="이체일 또는 고정비 항목명 수정" />
+                <div class="ft-header-tools">
+                  <button type="button" class="ft-star-btn ${ft.highlight ? 'active' : ''}" data-ft-star="${idx}" title="분홍색 강조 배경 토글">★</button>
+                  ${
+                    ftList.length >= 1
+                      ? `<button type="button" class="ft-del-btn" data-ft-del="${idx}" title="이체일 칸 삭제">×</button>`
+                      : ''
+                  }
+                </div>
               </div>
-            </div>
-          </th>
-        `;
-      })
-      .join('');
+            </th>
+          `;
+        })
+        .join('');
 
-    ftThead.innerHTML = `
-      <tr>
-        <th rowspan="2" style="width: 38px;">구분</th>
-        <th colspan="${colSpan}">정기 이체금액</th>
-        <th rowspan="2" style="width: 68px;">합계</th>
-      </tr>
-      <tr>
-        ${dayHeadersHtml}
-      </tr>
-    `;
+      ftThead.innerHTML = `
+        <tr>
+          <th rowspan="2" style="width: 38px;">구분</th>
+          <th colspan="${colSpan}">정기 이체금액</th>
+          <th rowspan="2" style="width: 68px;">합계</th>
+        </tr>
+        <tr>
+          ${dayHeadersHtml}
+        </tr>
+      `;
 
-    const amountCellsHtml = ftList
-      .map((ft, idx) => {
-        const val = Number(ft.amount) || 0;
-        return `
-          <td class="${ft.highlight ? 'highlight-pink-td' : ''}">
-            <input type="text" class="excel-cell-input ft-amount-input" inputmode="numeric" data-ft-idx="${idx}" value="${val > 0 ? formatNumber(val) : ''}" placeholder="-" />
-          </td>
-        `;
-      })
-      .join('');
+      const amountCellsHtml = ftList
+        .map((ft, idx) => {
+          const val = Number(ft.amount) || 0;
+          return `
+            <td class="${ft.highlight ? 'highlight-pink-td' : ''}">
+              <input type="text" class="excel-cell-input ft-amount-input" inputmode="numeric" data-ft-idx="${idx}" value="${val > 0 ? formatNumber(val) : ''}" placeholder="-" />
+            </td>
+          `;
+        })
+        .join('');
 
-    ftTbody.innerHTML = `
-      <tr>
-        <td style="text-align:center; font-weight:800; background:#f8fafc;">금액</td>
-        ${amountCellsHtml}
-        <td id="fixedTransferTotalCell" class="num-cell num-bold" style="background:#f8fafc;">${formatDashOrNum(fixedSum)}</td>
-      </tr>
-    `;
+      ftTbody.innerHTML = `
+        <tr>
+          <td style="text-align:center; font-weight:800; background:#f8fafc;">금액</td>
+          ${amountCellsHtml}
+          <td id="fixedTransferTotalCell" class="num-cell num-bold" style="background:#f8fafc;">${formatDashOrNum(fixedSum)}</td>
+        </tr>
+      `;
+    }
   }
 
   // 4. 우측 하단 캡처2-2: 카드사용내역 및 월별 통장최소금액(11일)
@@ -3468,11 +3646,15 @@ function renderParkingPage() {
   const pkEntryAccount = document.getElementById('pkEntryAccount');
   if (pkEntryAccount) {
     const prevVal = pkEntryAccount.value;
-    pkEntryAccount.innerHTML = state.parking.subAccounts
-      .map((a) => `<option value="${a.name}">${a.name}</option>`)
-      .join('');
-    if (state.parking.subAccounts.some((a) => a.name === prevVal)) {
-      pkEntryAccount.value = prevVal;
+    if (state.parking.subAccounts.length === 0) {
+      pkEntryAccount.innerHTML = `<option value="">파킹계정 없음 (+ 계정 추가)</option>`;
+    } else {
+      pkEntryAccount.innerHTML = state.parking.subAccounts
+        .map((a) => `<option value="${a.name}">${a.name}</option>`)
+        .join('');
+      if (state.parking.subAccounts.some((a) => a.name === prevVal)) {
+        pkEntryAccount.value = prevVal;
+      }
     }
   }
 
@@ -3544,6 +3726,17 @@ function renderParkingLedgerTable() {
   }
 
   const accOptions = state.parking.subAccounts.map((a) => a.name);
+
+  if (sorted.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align:center; padding: 36px 16px; color: var(--text-muted); font-weight: 600;">
+          등록된 파킹통장 입출금 내역이 없습니다.
+        </td>
+      </tr>
+    `;
+    return;
+  }
 
   tbody.innerHTML = sorted
     .map((r, idx) => {
@@ -4025,8 +4218,25 @@ function exportParkingToExcel() {
 }
 
 /* ========================================================
-   [전체 데이터 백업 & 데이터 복원] (PC 포맷·윈도우 재설치·브라우저 변경 대비)
+   [전체 데이터 백업 & 데이터 복원 & 전체 자료 초기화]
    ======================================================== */
+let pendingRestorePayload = null;
+
+function createBackupPayload() {
+  const now = new Date();
+  return {
+    appName: '어디갔지? (스마트 가계부)',
+    backupVersion: 1,
+    exportedAt: now.toISOString(),
+    selectedYear: state.selectedYear,
+    selectedMonth: state.selectedMonth,
+    settings: JSON.parse(JSON.stringify(state.settings || { cardStartDay: 3, cardEndDay: 2 })),
+    accounts: JSON.parse(JSON.stringify(state.accounts || [])),
+    rows: JSON.parse(JSON.stringify(state.rows || [])),
+    parking: JSON.parse(JSON.stringify(state.parking || {}))
+  };
+}
+
 function backupAllData() {
   try {
     const now = new Date();
@@ -4035,15 +4245,7 @@ function backupAllData() {
     const dd = String(now.getDate()).padStart(2, '0');
     const dateStr = `${yyyy}-${mm}-${dd}`;
 
-    const backupPayload = {
-      appName: '어디갔지? (스마트 가계부)',
-      backupVersion: 1,
-      exportedAt: now.toISOString(),
-      settings: state.settings,
-      accounts: state.accounts,
-      rows: state.rows,
-      parking: state.parking
-    };
+    const backupPayload = createBackupPayload();
 
     const jsonString = JSON.stringify(backupPayload, null, 2);
     const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
@@ -4058,12 +4260,164 @@ function backupAllData() {
     URL.revokeObjectURL(url);
 
     showToast(
-      `💾 전체 데이터 백업 완료! (지출원장 ${state.rows.length}건 · 파킹원장 ${state.parking?.rows?.length || 0}건)`
+      `💾 전체 데이터 백업 완료! (계정 ${state.accounts.length}개 · 지출원장 ${state.rows.length}건 · 파킹원장 ${state.parking?.rows?.length || 0}건)`
     );
   } catch (err) {
     console.error('Data backup error:', err);
     showToast('❌ 데이터 백업 중 오류가 발생했습니다.');
   }
+}
+
+function resetFilterDomInputs() {
+  const elMap = {
+    filterStartDate: '',
+    filterEndDate: '',
+    ledgerYearFilter: 'ALL',
+    ledgerMonthFilter: 'ALL',
+    ledgerAccountFilter: 'ALL',
+    ledgerSearchInput: '',
+    pkFilterMonth: 'ALL',
+    pkFilterType: 'ALL',
+    pkFilterAccount: 'ALL',
+    pkFilterSearch: ''
+  };
+  Object.entries(elMap).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+}
+
+function executeFullDataReset() {
+  const nowMonth = new Date().getMonth() + 1;
+  const nowYear = new Date().getFullYear();
+
+  state.settings = {
+    cardStartDay: 3,
+    cardEndDay: 2
+  };
+  state.accounts = [];
+  state.rows = [];
+  state.selectedYear = nowYear;
+  state.selectedMonth = nowMonth;
+
+  state.parking = {
+    subAccounts: [],
+    actualBankBalance: 0,
+    targetDueDay: 11,
+    selectedMonth: nowMonth,
+    fixedTransfers: [],
+    cardCompanies: [],
+    monthlyCardBills: {},
+    rows: []
+  };
+
+  state.ledgerFilter = {
+    year: 'ALL',
+    account: 'ALL',
+    search: '',
+    startDate: '',
+    endDate: '',
+    month: 'ALL',
+    limitCount: 100
+  };
+  state.parkingFilter = {
+    month: 'ALL',
+    type: 'ALL',
+    account: 'ALL',
+    search: ''
+  };
+
+  resetFilterDomInputs();
+  saveState();
+  populateAccountSelects();
+  renderDashboard();
+  renderLedger();
+  renderBriefingPage();
+  renderParkingPage();
+
+  showToast('🗑️ 입력된 데이터, 계정, 한도, 파킹통장 등 모든 자료가 초기화되었습니다.');
+}
+
+function applyRestoredData(parsed) {
+  if (!parsed) return false;
+
+  if (parsed.settings && typeof parsed.settings === 'object') {
+    state.settings = {
+      cardStartDay: Math.min(31, Math.max(1, parseInt(parsed.settings.cardStartDay, 10) || 3)),
+      cardEndDay: Math.min(31, Math.max(1, parseInt(parsed.settings.cardEndDay, 10) || 2))
+    };
+  }
+
+  if (Array.isArray(parsed.accounts)) {
+    state.accounts = JSON.parse(JSON.stringify(parsed.accounts));
+  }
+
+  if (Array.isArray(parsed.rows)) {
+    state.rows = parsed.rows.map((r) => ({
+      ...r,
+      month: r.month || getMonthFromDate(r.date)
+    }));
+  }
+
+  if (parsed.parking && typeof parsed.parking === 'object') {
+    state.parking = JSON.parse(JSON.stringify(parsed.parking));
+    if (!Array.isArray(state.parking.subAccounts)) state.parking.subAccounts = [];
+    if (!Array.isArray(state.parking.fixedTransfers)) state.parking.fixedTransfers = [];
+    if (!Array.isArray(state.parking.cardCompanies)) state.parking.cardCompanies = [];
+    if (!state.parking.monthlyCardBills || typeof state.parking.monthlyCardBills !== 'object') {
+      state.parking.monthlyCardBills = {};
+    }
+    if (!Array.isArray(state.parking.rows)) state.parking.rows = [];
+  }
+
+  const years = state.rows.map((r) => getYearFromDate(r.date));
+  if (parsed.selectedYear) {
+    state.selectedYear = Number(parsed.selectedYear) || 2026;
+  } else if (years.length > 0) {
+    state.selectedYear = Math.max(...years);
+  }
+
+  if (parsed.selectedMonth !== undefined) {
+    state.selectedMonth = Number(parsed.selectedMonth);
+  } else {
+    const yearRows = state.rows.filter((r) => getYearFromDate(r.date) === state.selectedYear);
+    const monthsWithData = new Set(yearRows.map((r) => r.month));
+    for (let m = 12; m >= 1; m--) {
+      if (monthsWithData.has(m)) {
+        state.selectedMonth = m;
+        break;
+      }
+    }
+  }
+
+  state.ledgerFilter = {
+    year: 'ALL',
+    account: 'ALL',
+    search: '',
+    startDate: '',
+    endDate: '',
+    month: 'ALL',
+    limitCount: 100
+  };
+  state.parkingFilter = {
+    month: 'ALL',
+    type: 'ALL',
+    account: 'ALL',
+    search: ''
+  };
+
+  resetFilterDomInputs();
+  saveState();
+  populateAccountSelects();
+  renderDashboard();
+  renderLedger();
+  renderBriefingPage();
+  renderParkingPage();
+
+  showToast(
+    `📂 데이터 복원 완료! (계정 ${state.accounts.length}개 · 지출원장 ${state.rows.length}건 · 파킹원장 ${state.parking?.rows?.length || 0}건 복원됨)`
+  );
+  return true;
 }
 
 function restoreAllDataFromFile(file) {
@@ -4081,50 +4435,38 @@ function restoreAllDataFromFile(file) {
 
       const ledgerCount = Array.isArray(parsed.rows) ? parsed.rows.length : 0;
       const accCount = Array.isArray(parsed.accounts) ? parsed.accounts.length : 0;
+      const totalLimitSum = Array.isArray(parsed.accounts)
+        ? parsed.accounts.reduce((s, a) => s + (Number(a.limit) || 0), 0)
+        : 0;
+      const pkSubAccCount = Array.isArray(parsed.parking?.subAccounts) ? parsed.parking.subAccounts.length : 0;
       const pkCount = Array.isArray(parsed.parking?.rows) ? parsed.parking.rows.length : 0;
+      const exportedDateStr = parsed.exportedAt
+        ? new Date(parsed.exportedAt).toLocaleString('ko-KR')
+        : '알 수 없음';
 
-      const confirmMsg =
-        `선택한 백업 파일로 데이터를 복원하시겠습니까?\n\n` +
-        `• 백업 일시: ${parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('ko-KR') : '알 수 없음'}\n` +
-        `• 계정과목 및 한도: ${accCount}개\n` +
-        `• 지출 원장 내역: ${ledgerCount}건\n` +
-        `• 파킹통장 및 통장최소금액 내역: ${pkCount}건\n\n` +
-        `※ 확인을 누르면 현재 데이터가 백업 파일의 내용으로 교체됩니다.`;
+      const restoreModal = document.getElementById('restoreConfirmModal');
+      const summaryBox = document.getElementById('restoreModalSummaryBox');
 
-      if (!confirm(confirmMsg)) return;
-
-      if (parsed.settings && typeof parsed.settings === 'object') {
-        state.settings = {
-          cardStartDay: Math.min(31, Math.max(1, parseInt(parsed.settings.cardStartDay, 10) || 3)),
-          cardEndDay: Math.min(31, Math.max(1, parseInt(parsed.settings.cardEndDay, 10) || 2))
-        };
+      if (restoreModal && summaryBox) {
+        pendingRestorePayload = parsed;
+        summaryBox.innerHTML = `
+          <div style="font-weight: 800; font-size: 0.96rem; color: #1e3a8a; margin-bottom: 10px;">
+            선택한 백업 파일로 모든 자료를 복원하시겠습니까?
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 5px; background: #fff; padding: 10px 12px; border-radius: 8px; border: 1px solid #dbeafe; margin-bottom: 10px;">
+            <div>• <strong>백업 일시:</strong> ${exportedDateStr}</div>
+            <div>• <strong>계정과목 및 월 한도:</strong> ${accCount}개 계정 (총 한도 ${formatNumber(totalLimitSum)}원)</div>
+            <div>• <strong>지출 원장 내역:</strong> ${formatNumber(ledgerCount)}건</div>
+            <div>• <strong>파킹통장 및 통장최소금액:</strong> ${pkSubAccCount}개 파킹계정 · 원장 ${formatNumber(pkCount)}건</div>
+          </div>
+          <div style="font-size: 0.8rem; color: #64748b;">
+            ※ <strong>[예, 백업 파일로 복원합니다]</strong> 버튼을 누르면 백업 파일의 모든 데이터·계정·한도가 즉시 복구됩니다.
+          </div>
+        `;
+        restoreModal.classList.add('open');
+      } else {
+        applyRestoredData(parsed);
       }
-
-      if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
-        state.accounts = parsed.accounts;
-      }
-
-      if (Array.isArray(parsed.rows)) {
-        state.rows = parsed.rows.map((r) => ({
-          ...r,
-          month: r.month || getMonthFromDate(r.date)
-        }));
-      }
-
-      if (parsed.parking && typeof parsed.parking === 'object') {
-        state.parking = parsed.parking;
-      }
-
-      saveState();
-      populateAccountSelects();
-      renderDashboard();
-      renderLedger();
-      renderBriefingPage();
-      renderParkingPage();
-
-      showToast(
-        `📂 데이터 복원 완료! (지출원장 ${state.rows.length}건 · 파킹원장 ${state.parking?.rows?.length || 0}건 복원됨)`
-      );
     } catch (err) {
       console.error('Data restore error:', err);
       showToast('❌ 백업 파일을 읽는 중 오류가 발생했습니다. 파일 형식을 확인해주세요.');
@@ -4132,5 +4474,138 @@ function restoreAllDataFromFile(file) {
   };
   reader.readAsText(file, 'utf-8');
 }
+
+function setupResetAllAndRestoreModals() {
+  const btnResetAll = document.getElementById('btnResetAllData');
+  const resetModal = document.getElementById('resetAllModal');
+  const headerTitle = document.getElementById('resetModalHeaderTitle');
+  const step1 = document.getElementById('resetModalStep1');
+  const step2 = document.getElementById('resetModalStep2');
+  const summaryBox = document.getElementById('resetTargetSummaryBox');
+
+  const btnClose = document.getElementById('btnCloseResetModal');
+  const btnBackupNow = document.getElementById('btnResetModalBackupNow');
+  const btnCancel1 = document.getElementById('btnResetModalCancel1');
+  const btnNextStep = document.getElementById('btnResetModalNextStep');
+  const btnCancel2 = document.getElementById('btnResetModalCancel2');
+  const btnConfirmYes = document.getElementById('btnResetModalConfirmYes');
+
+  function openResetModal() {
+    if (!resetModal) return;
+    const totalLimit = state.accounts.reduce((s, a) => s + (Number(a.limit) || 0), 0);
+    const pkSubCount = state.parking?.subAccounts?.length || 0;
+    const pkRowCount = state.parking?.rows?.length || 0;
+
+    if (summaryBox) {
+      summaryBox.innerHTML = `
+        <div><span>• 입력된 지출 원장 내역</span><strong>${formatNumber(state.rows.length)}건 삭제</strong></div>
+        <div><span>• 계정과목 및 월 한도 설정</span><strong>${state.accounts.length}개 계정 (한도 ${formatNumber(totalLimit)}원) 초기화</strong></div>
+        <div><span>• 파킹통장 계정 및 입출금 원장</span><strong>${pkSubCount}개 계정 · ${formatNumber(pkRowCount)}건 초기화</strong></div>
+        <div><span>• 정기 이체금액 및 월별 카드값</span><strong>전체 초기화 (0원)</strong></div>
+      `;
+    }
+
+    if (headerTitle) headerTitle.textContent = '🚨 전체 자료 초기화 경고 (1/2단계)';
+    if (step1) step1.style.display = 'flex';
+    if (step2) step2.style.display = 'none';
+    resetModal.classList.add('open');
+  }
+
+  function closeResetModal() {
+    if (resetModal) resetModal.classList.remove('open');
+  }
+
+  if (btnResetAll) btnResetAll.addEventListener('click', openResetModal);
+  if (btnClose) btnClose.addEventListener('click', closeResetModal);
+  if (btnCancel1) btnCancel1.addEventListener('click', closeResetModal);
+  if (btnCancel2) btnCancel2.addEventListener('click', closeResetModal);
+
+  if (resetModal) {
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) closeResetModal();
+    });
+  }
+
+  if (btnBackupNow) {
+    btnBackupNow.addEventListener('click', () => {
+      backupAllData();
+    });
+  }
+
+  if (btnNextStep) {
+    btnNextStep.addEventListener('click', () => {
+      if (headerTitle) headerTitle.textContent = '🚨 최종 초기화 확인 (2/2단계)';
+      if (step1) step1.style.display = 'none';
+      if (step2) step2.style.display = 'flex';
+    });
+  }
+
+  if (btnConfirmYes) {
+    btnConfirmYes.addEventListener('click', () => {
+      executeFullDataReset();
+      closeResetModal();
+    });
+  }
+
+  // 데이터 복원 모달 이벤트
+  const restoreModal = document.getElementById('restoreConfirmModal');
+  const btnCloseRestore = document.getElementById('btnCloseRestoreModal');
+  const btnCancelRestore = document.getElementById('btnRestoreModalCancel');
+  const btnConfirmRestore = document.getElementById('btnRestoreModalConfirmYes');
+
+  function closeRestoreModal() {
+    pendingRestorePayload = null;
+    if (restoreModal) restoreModal.classList.remove('open');
+  }
+
+  if (btnCloseRestore) btnCloseRestore.addEventListener('click', closeRestoreModal);
+  if (btnCancelRestore) btnCancelRestore.addEventListener('click', closeRestoreModal);
+  if (restoreModal) {
+    restoreModal.addEventListener('click', (e) => {
+      if (e.target === restoreModal) closeRestoreModal();
+    });
+  }
+  if (btnConfirmRestore) {
+    btnConfirmRestore.addEventListener('click', () => {
+      if (pendingRestorePayload) {
+        applyRestoredData(pendingRestorePayload);
+      }
+      closeRestoreModal();
+    });
+  }
+}
+
+function setupHelpModal() {
+  const modal = document.getElementById('helpModal');
+  const btnOpen = document.getElementById('btnOpenHelpModal');
+  const btnClose = document.getElementById('btnCloseHelpModal');
+  const btnBottomClose = document.getElementById('btnBottomCloseHelpModal');
+
+  function openHelp() {
+    if (modal) modal.classList.add('open');
+  }
+
+  function closeHelp() {
+    if (modal) modal.classList.remove('open');
+  }
+
+  if (btnOpen) btnOpen.addEventListener('click', openHelp);
+  if (btnClose) btnClose.addEventListener('click', closeHelp);
+  if (btnBottomClose) btnBottomClose.addEventListener('click', closeHelp);
+
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeHelp();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
+      closeHelp();
+    }
+  });
+}
+
+
 
 

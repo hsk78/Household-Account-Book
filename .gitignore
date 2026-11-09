@@ -1,0 +1,7 @@
+# 개인 백업 데이터 및 로컬 임시 파일 제외
+어디갔지_기존데이터_백업보관용.json
+*.tmp
+*.bak
+*.log
+Thumbs.db
+.DS_Store

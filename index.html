@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <!-- Chart.js for 원형 도넛 그래프 -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- SheetJS for Excel (.xlsx, .xlsm, .xls, .csv) Upload & Export -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js for 원형 도넛 그래프 (로컬 오프라인 내장) -->
+  <script src="vendor/chart.umd.min.js"></script>
+  <!-- SheetJS for Excel (.xlsx, .xlsm, .xls, .csv) Upload & Export (로컬 오프라인 내장) -->
+  <script src="vendor/xlsx.full.min.js"></script>
 </head>
 <body>
   <!-- 상단 네비게이션 바 -->
@@ -38,6 +38,9 @@
       </nav>
 
       <div class="top-actions">
+        <button type="button" class="btn-outline" id="btnOpenHelpModal" title="가계부 사용 설명서를 확인합니다">
+          📖 사용법
+        </button>
         <button type="button" class="btn-outline" id="btnOpenLimitModal">
           ⚙️ 설정
         </button>
@@ -49,6 +52,9 @@
         </button>
         <button type="button" class="btn-outline" id="btnRestoreData" title="백업해 둔 파일을 불러와 모든 자료를 그대로 복원합니다">
           📂 데이터 복원
+        </button>
+        <button type="button" class="btn-outline btn-reset-all" id="btnResetAllData" title="입력된 데이터, 계정, 한도 등 모든 자료를 초기화합니다">
+          🗑️ 전체 초기화
         </button>
         <input type="file" id="backupFileInput" accept=".json,application/json" style="display: none;" />
       </div>
@@ -94,9 +100,9 @@
           <div class="kpi-card">
             <div class="kpi-label">
               <span>선택 기간 총 예산 (한도)</span>
-              <span class="badge badge-neutral" id="kpiAccountCountBadge">18개 계정</span>
+              <span class="badge badge-neutral" id="kpiAccountCountBadge">0개 계정</span>
             </div>
-            <div class="kpi-value" id="kpiTotalLimit">1,181,400원</div>
+            <div class="kpi-value" id="kpiTotalLimit">0원</div>
             <div class="kpi-sub">우측 상단 [설정]에서 변경 가능</div>
           </div>
 
@@ -134,7 +140,7 @@
            ======================================================== -->
       <div class="section-bar">
         <h2 id="secondSectionTitle">
-          <span>💳 월별 입금할 카드 할부금 & 🍩 계정별 지출비중 (엑셀 패턴 무늬)</span>
+          <span>💳 월별 입금할 카드 할부금 & 🍩 계정별 지출비중</span>
         </h2>
         <div class="view-mode-tabs">
           <button type="button" class="btn-view-mode active" id="btnViewSplit" data-mode="split">
@@ -282,7 +288,7 @@
                   <input type="date" id="entryDate" class="form-control" required />
                 </div>
                 <div class="form-group">
-                  <label for="entryAccount" id="entryAccountLabel">계정 선택 (1~18)</label>
+                  <label for="entryAccount" id="entryAccountLabel">계정 선택</label>
                   <select id="entryAccount" class="form-control"></select>
                 </div>
               </div>
@@ -293,7 +299,7 @@
                   type="text"
                   id="entryDesc"
                   class="form-control"
-                  placeholder="예: 바이퍼스틱, 도시가스, 진성마트 등"
+                  placeholder="예: 마트 장보기, 도시가스, 대중교통 등"
                   required
                 />
               </div>
@@ -416,13 +422,13 @@
             <table class="ledger-table">
               <thead>
                 <tr>
-                  <th style="width: 46px; text-align:center;">월</th>
-                  <th style="width: 134px; text-align:center;">날짜</th>
-                  <th style="width: 136px; text-align:center;">계정과목</th>
-                  <th style="min-width: 270px; width: 35%; text-align:center;">적요 (상세내역)</th>
-                  <th style="width: 166px; text-align:center;">결제수단</th>
-                  <th style="width: 115px; text-align:center;">금액</th>
-                  <th style="width: 145px; text-align:center;">비고 / 삭제</th>
+                  <th style="width: 42px; text-align:center;">월</th>
+                  <th style="width: 118px; text-align:center;">날짜</th>
+                  <th style="width: 114px; text-align:center;">계정과목</th>
+                  <th style="min-width: 160px; text-align:center;">적요 (상세내역)</th>
+                  <th style="width: 136px; text-align:center;">결제수단</th>
+                  <th style="width: 102px; text-align:center;">금액</th>
+                  <th style="width: 100px; text-align:center;">비고 / 삭제</th>
                 </tr>
               </thead>
               <tbody id="ledgerTableBody">
@@ -665,10 +671,10 @@
           <div class="kpi-card">
             <div class="kpi-label">
               <span>파킹통장 장부 잔액 합계</span>
-              <span class="badge badge-neutral" id="pkKpiSubAccCountBadge">6개 파킹계정</span>
+              <span class="badge badge-neutral" id="pkKpiSubAccCountBadge">0개 파킹계정</span>
             </div>
             <div class="kpi-value" id="pkKpiBookBal">0원</div>
-            <div class="kpi-sub" id="pkKpiBookSub">생활비 0원 · 비상금 0원</div>
+            <div class="kpi-sub" id="pkKpiBookSub">파킹계정을 추가해 잔액을 관리하세요</div>
           </div>
 
           <div class="kpi-card">
@@ -935,6 +941,10 @@
       <span class="sb-icon">📂</span>
       <span class="sb-text">데이터 복원</span>
     </button>
+    <button type="button" class="sidebar-btn" id="sideBtnOpenHelp" title="가계부 사용 설명서 보기">
+      <span class="sb-icon">📖</span>
+      <span class="sb-text">사용법</span>
+    </button>
     <div class="sidebar-divider"></div>
     <button type="button" class="sidebar-btn sidebar-top-btn" id="sideBtnScrollTop" title="맨 위로 이동">
       <span class="sb-icon">▲</span>
@@ -1020,6 +1030,238 @@
         <button type="button" class="btn-submit-entry" id="btnSaveLimits" style="width: auto; padding: 0 24px; height: 40px;">
           설정 저장하기
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 전체 초기화 2단계 경고 및 확인 모달 -->
+  <div class="modal-backdrop" id="resetAllModal">
+    <div class="modal-box reset-confirm-modal-box">
+      <div class="reset-modal-header">
+        <h3 id="resetModalHeaderTitle">🚨 전체 자료 초기화 경고 (1/2단계)</h3>
+        <button type="button" class="btn-close-modal" id="btnCloseResetModal">닫기</button>
+      </div>
+
+      <!-- 1단계: 경고문 및 백업 확인 질문 -->
+      <div class="reset-modal-body" id="resetModalStep1">
+        <div class="reset-warn-banner">
+          <div class="reset-warn-title">⚠️ 경고: 모든 자료가 영구적으로 초기화됩니다!</div>
+          <p class="reset-warn-desc">
+            전체 초기화를 진행하면 현재 프로그램에 입력된 <strong>모든 지출 데이터, 계정과목, 월 한도, 파킹통장 내역, 고정비 및 카드사 내역</strong>이 삭제되어 초기 빈 상태(0원/0건)로 돌아갑니다.
+          </p>
+          <div class="reset-target-summary" id="resetTargetSummaryBox">
+            <!-- JS에서 현재 삭제될 데이터 건수 실시간 표시 -->
+          </div>
+        </div>
+
+        <div class="reset-backup-question-box">
+          <div class="backup-q-title">💾 초기화를 진행하기 전에 [데이터 백업]을 완료하셨습니까?</div>
+          <p class="backup-q-desc">
+            백업 파일(.json)이 없으면 초기화된 자료는 다시 복구할 수 없습니다.<br />
+            아직 백업하지 않으셨다면 아래 <strong>[💾 지금 데이터 백업하기]</strong> 버튼을 먼저 눌러 백업 파일을 저장해 주세요.
+          </p>
+          <button type="button" class="btn-backup-inline" id="btnResetModalBackupNow">
+            💾 지금 데이터 백업 파일 저장하기
+          </button>
+        </div>
+
+        <div class="reset-modal-footer">
+          <button type="button" class="btn-reset-cancel" id="btnResetModalCancel1">
+            아니오 (취소)
+          </button>
+          <button type="button" class="btn-reset-next" id="btnResetModalNextStep">
+            예, 백업했습니다 (다음 ➔)
+          </button>
+        </div>
+      </div>
+
+      <!-- 2단계: 최종 초기화 실행 여부 질문 -->
+      <div class="reset-modal-body" id="resetModalStep2" style="display: none;">
+        <div class="reset-final-confirm-box">
+          <div class="final-confirm-icon">🗑️</div>
+          <div class="final-confirm-title">정말로 모든 자료를 초기화하시겠습니까?</div>
+          <p class="final-confirm-desc">
+            입력된 데이터, 계정과목, 월 한도, 파킹통장 및 월별 최소금액 등<br />
+            <strong>모든 자료가 즉시 삭제(초기화)</strong>됩니다.<br /><br />
+            진짜 초기화하시겠습니까? 아래 <strong>[예]</strong> 버튼을 누르면 즉시 진행됩니다.
+          </p>
+        </div>
+
+        <div class="reset-modal-footer">
+          <button type="button" class="btn-reset-cancel" id="btnResetModalCancel2">
+            아니오 (취소)
+          </button>
+          <button type="button" class="btn-reset-confirm-yes" id="btnResetModalConfirmYes">
+            예 (전체 초기화 진행)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 데이터 복원 확인 모달 -->
+  <div class="modal-backdrop" id="restoreConfirmModal">
+    <div class="modal-box reset-confirm-modal-box">
+      <div class="reset-modal-header restore-header">
+        <h3>📂 백업 데이터 복원 확인</h3>
+        <button type="button" class="btn-close-modal" id="btnCloseRestoreModal">닫기</button>
+      </div>
+      <div class="reset-modal-body">
+        <div class="restore-info-box" id="restoreModalSummaryBox">
+          <!-- JS에서 백업 파일 요약 표시 -->
+        </div>
+        <div class="reset-modal-footer">
+          <button type="button" class="btn-reset-cancel" id="btnRestoreModalCancel">
+            아니오 (취소)
+          </button>
+          <button type="button" class="btn-restore-confirm-yes" id="btnRestoreModalConfirmYes">
+            예, 백업 파일로 복원합니다
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사용법 안내 모달 -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-box help-modal-box">
+      <div class="modal-header help-modal-header">
+        <div class="help-header-title-wrap">
+          <span class="help-header-icon">📖</span>
+          <div>
+            <h3>어디갔지? (스마트 가계부) 사용 설명서</h3>
+            <p class="modal-header-sub">엑셀 업로드부터 파킹통장 잔액 관리까지 핵심 사용법을 안내합니다.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnCloseHelpModal">닫기</button>
+      </div>
+
+      <div class="help-modal-body">
+        <!-- 퀵 요약 배너 -->
+        <div class="help-summary-banner">
+          <div class="help-banner-title">💡 어디갔지? 스마트 가계부는 어떤 프로그램인가요?</div>
+          <div class="help-banner-desc">
+            복잡한 지출 내역을 <strong>엑셀 업로드</strong> 또는 <strong>단건 입력</strong>으로 간편하게 기록하고,<br />
+            <strong>월별 예산 한도 대비 지출 분석</strong>, <strong>카드 할부금 청구 현황</strong>, <strong>소비 패턴 진단</strong>, 그리고 <strong>파킹통장 자금 관리 및 월별 통장최소금액 자동 계산</strong>까지 한 번에 관리하는 전문가형 스마트 가계부입니다.
+          </div>
+        </div>
+
+        <!-- 탭별 사용법 카드 그리드 -->
+        <div class="help-sections-grid">
+          <!-- 섹션 1: 자료입력 및 원장조회 -->
+          <div class="help-card">
+            <div class="help-card-head">
+              <span class="help-step-badge">메뉴 1</span>
+              <h4>📝 1. 자료입력 및 원장조회</h4>
+            </div>
+            <ul class="help-list">
+              <li>
+                <strong>📥 엑셀 업로드</strong>: <code>[업로드양식 다운받기]</code>로 양식을 내려받아 작성한 뒤, 점선 박스에 드래그하거나 클릭하여 파일을 선택하면 수백 건의 내역이 1초 만에 자동 등록됩니다.
+              </li>
+              <li>
+                <strong>＋ 단건 직접 추가</strong>: 날짜, 계정과목, 적요, 결제수단(현금/카드), 할부개월수, 금액을 입력하여 단건 내역을 즉시 등록할 수 있습니다.
+              </li>
+              <li>
+                <strong>🔍 원장 검색 & 인라인 수정</strong>: 년도, 월, 계정과목, 검색어(적요), 기간 필터로 원하는 내역을 빠르게 찾을 수 있으며, 표의 날짜·적요·금액을 클릭하여 즉시 수정하거나 우측 <code>[삭제]</code>가 가능합니다.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 섹션 2: 월별 지출현황 -->
+          <div class="help-card">
+            <div class="help-card-head">
+              <span class="help-step-badge">메뉴 2</span>
+              <h4>📊 2. 월별 지출현황</h4>
+            </div>
+            <ul class="help-list">
+              <li>
+                <strong>📌 핵심 KPI 4종</strong>: 선택 기간의 총 예산 한도, 총 지출액, 한도 소진율(%), 남은 금액(과부족)을 상단에서 실시간으로 한눈에 파악합니다.
+              </li>
+              <li>
+                <strong>💳 남은 카드 할부금 현황</strong>: 총 남은 할부 잔액과 이번 달 청구 예정액, 향후 3개월간 납부해야 할 할부금을 자동으로 집계합니다.
+              </li>
+              <li>
+                <strong>🍩 MS 엑셀 패턴 도넛 그래프</strong>: 계정별 지출 비중을 엑셀 고유 패턴 무늬와 함께 내림차순 랭킹 칩으로 보기 쉽게 시각화합니다.
+              </li>
+              <li>
+                <strong>📋 상세 명세표</strong>: 계정과목별 한도, 현금/카드 지출, 당월 합계(ⓑ), 전월 지출(ⓐ), 전월 대비 증감액(ⓑ-ⓐ)을 정밀 비교합니다.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 섹션 3: 아껴야 산다 -->
+          <div class="help-card">
+            <div class="help-card-head">
+              <span class="help-step-badge">메뉴 3</span>
+              <h4>💡 3. 아껴야 산다 (소비 브리핑)</h4>
+            </div>
+            <ul class="help-list">
+              <li>
+                <strong>🎙️ 스마트 소비 브리핑</strong>: 당월 지출이 지난달 및 최근 3개월 평균과 비교하여 얼마나 늘었거나 줄었는지, 가장 많이 지출된 항목과 절약 권장 포인트를 AI 브리핑 카드 형태로 정리해 줍니다.
+              </li>
+              <li>
+                <strong>🔍 3단계 소비 비교 진단표</strong>: 계정별로 [지난달 지출(ⓐ) vs 3개월 평균(ⓑ) vs 당월 지출(ⓒ)]을 비교하고, 소비 패턴(과소비 경고/절약 성공 등)을 자동으로 진단합니다.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 섹션 4: 통장최소금액 -->
+          <div class="help-card">
+            <div class="help-card-head">
+              <span class="help-step-badge">메뉴 4</span>
+              <h4>🏦 4. 통장최소금액 (파킹통장 관리)</h4>
+            </div>
+            <ul class="help-list">
+              <li>
+                <strong>💰 파킹통장 계정 관리</strong>: 생활비, 비상금 등 파킹계정별 기초 잔액, 입금, 출금, 현재 잔액을 하단 입출금 원장과 100% 연동하여 자동 계산합니다.
+              </li>
+              <li>
+                <strong>📅 매월 고정비 (정기 이체액)</strong>: 10일, 15일, 24일 등 정기적으로 빠져나가는 적금·대출이자·용돈 등의 이체일을 항목별로 등록합니다.
+              </li>
+              <li>
+                <strong>💳 카드대금 & 통장최소금액 산출</strong>: 당월 카드사별 결제금액과 매월 고정비를 합산하여, 결제 기준일(예: 11일) 통장에 반드시 있어야 할 <strong>[통장최소금액]</strong>을 자동 산출하고 실제 통장잔액과 대사합니다.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 상단 유틸리티 기능 안내 -->
+        <div class="help-card help-util-card">
+          <div class="help-card-head">
+            <span class="help-step-badge blue">부가 기능</span>
+            <h4>⚙️ 상단 및 사이드바 기능 안내</h4>
+          </div>
+          <div class="help-util-grid">
+            <div class="help-util-item">
+              <strong>⚙️ 설정</strong>
+              <p>카드 이용기간(예: 매월 3일 ~ 익월 2일) 설정 및 계정과목 추가, 수정, 삭제, 월 한도 금액을 관리합니다.</p>
+            </div>
+            <div class="help-util-item">
+              <strong>📥 엑셀 다운로드</strong>
+              <p>현재 조회 중인 월별 지출 현황, 원장 명세표, 또는 파킹통장 관리 내역을 엑셀(.xlsx) 파일로 다운로드합니다.</p>
+            </div>
+            <div class="help-util-item">
+              <strong>💾 데이터 백업 / 📂 데이터 복원</strong>
+              <p>입력된 모든 자료(지출, 계정, 한도, 파킹통장 등)를 안전한 .json 백업 파일로 저장하고, 언제든 원래대로 복원합니다. PC 교체 시 편리합니다.</p>
+            </div>
+            <div class="help-util-item">
+              <strong>🗑️ 전체 초기화</strong>
+              <p>새로 가계부를 시작하거나 데이터를 비우고 싶을 때 모든 자료를 초기화합니다. (백업 여부 확인 2단계 안전 모달 탑재)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 데이터 안정성 안내 배너 -->
+        <div class="help-security-note">
+          <div class="security-note-title">🔒 데이터 보관 및 안정성 안내</div>
+          <p>
+            본 프로그램은 웹 브라우저의 인터넷 사용기록, 쿠키, 캐시를 지우더라도 <strong>사용자의 소중한 가계부 데이터가 절대 삭제되지 않도록</strong> 윈도우 로컬 디스크(<code>%APPDATA%\어디갔지\data\</code>)에 자동 이중 보관됩니다. 안심하고 사용하세요!
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer help-modal-footer">
+        <button type="button" class="btn-help-close-bottom" id="btnBottomCloseHelpModal">확인 (닫기)</button>
       </div>
     </div>
   </div>
